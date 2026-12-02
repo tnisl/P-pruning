@@ -15,6 +15,12 @@ Mã nguồn chính thức cho bài báo tại LREC-COLING 2024, “Pruning befor
 | GPT-2 | `wikitext-2-v1` | 5e-4 | 32 | 8 |
 | GPT-2 | `wikitext-103-v1` | 1e-4 | 32 | 10 |
 
+## Tái thực nghiệm Figure 2
+
+![Figure 2 tái thực nghiệm với dev accuracy trên MRPC, SST-2 và QNLI, so sánh BERT-base, Mask-Tuning, KCM và Dual-CP từ 90% xuống 20% FLOPs giữ lại.](experiments/figure2/figure2_reproduced_seed2024.png)
+
+Kết quả với seed `2024` đo accuracy trên tập dev (`validation`) của cả ba tác vụ, theo cách mã chính thức chọn tập đánh giá. Đường ngang nét đứt là mốc BERT-base chưa cắt tỉa. Đoạn chấm trên đường KCM của QNLI đánh dấu hai cấu hình có cắt thêm attention head ở mức 30% và 20% FLOPs. [Figure 2 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=6) · [Mã nạp dữ liệu](https://github.com/applewpj/P-pruning/blob/main/src/utils/data.py#L125-L135)
+
 ## Tái thực nghiệm Table 2
 
 Mỗi ô ghi accuracy (%) trong bài báo → accuracy khi chạy lại. Số trong ngoặc là kết quả chạy lại trừ điểm bài báo, tính theo điểm phần trăm. [Table 2 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=8)
