@@ -33,7 +33,7 @@ Mỗi ô ghi accuracy (%) trong bài báo → accuracy khi chạy lại. Số tr
 
 ## Tái thực nghiệm Figure 3 trên WikiText-2
 
-![Test perplexity của GPT-2, Mask-Tuning, KCM và Dual-CP trên WikiText-2 ở năm mức từ 90% xuống 50% FLOPs giữ lại.](experiments/figure3/figure3_reproduced_wikitext2.png)
+![Test perplexity của GPT-2, Mask-Tuning, KCM và Dual-CP trên WikiText-2 ở năm mức từ 90% xuống 50% FLOPs giữ lại. Các điểm vượt 100 được hiển thị ở mức 100.](experiments/figure3/figure3_reproduced_wikitext2_ppl100.png)
 
 Đường ngang nét đứt màu đen là mốc GPT-2 chưa cắt tỉa (test perplexity 14,87). Các điểm có perplexity vượt 100 được hiển thị ở mức 100 và đánh dấu rỗng, nối bằng nét đứt màu của phương pháp. [Figure 3 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=7)
 
