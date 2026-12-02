@@ -31,11 +31,11 @@ Mỗi ô ghi accuracy (%) trong bài báo → accuracy khi chạy lại. Số tr
 | SST-2 | 93,12 → 93,12 (0,00) | 90,83 → 91,40 (+0,57) | 91,74 → 92,43 (+0,69) | 92,32 → 91,40 (−0,92) |
 | QNLI | 91,41 → 91,32 (−0,09) | 88,49 → 85,56 (−2,93) | 89,75 → 88,76 (−0,99) | 89,22 → 88,63 (−0,59) |
 
-## Tái thực nghiệm Figure 3 trên WikiText-2
+## Tái thực nghiệm Figure 3 trên WikiText-2 và PTB
 
-![Test perplexity của GPT-2, Mask-Tuning, KCM và Dual-CP trên WikiText-2 ở năm mức từ 90% xuống 50% FLOPs giữ lại. Các điểm vượt 100 được hiển thị ở mức 100.](experiments/figure3/figure3_reproduced_wikitext2_ppl100.png)
+![Test perplexity của GPT-2, Mask-Tuning, KCM và Dual-CP trên WikiText-2 và PTB ở năm mức từ 90% xuống 50% FLOPs giữ lại. Các điểm vượt 100 được hiển thị ở mức 100.](experiments/figure3/figure3_reproduced_wikitext2_ptb_ppl100.png)
 
-Đường ngang nét đứt màu đen là mốc GPT-2 chưa cắt tỉa (test perplexity 14,87). Các điểm có perplexity vượt 100 được hiển thị ở mức 100 và đánh dấu rỗng, nối bằng nét đứt màu của phương pháp. [Figure 3 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=7)
+Đường ngang nét đứt màu đen là mốc GPT-2 chưa cắt tỉa, với test perplexity 14,87 trên WikiText-2 và 18,52 trên PTB. Các điểm có perplexity vượt 100 được hiển thị ở mức 100 và đánh dấu rỗng, nối bằng nét đứt màu của phương pháp. [Figure 3 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=7)
 
 ## Thực nghiệm Figure 4: thời gian pruning trên MNLI
 
