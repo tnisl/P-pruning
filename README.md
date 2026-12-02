@@ -17,11 +17,13 @@ Mã nguồn chính thức cho bài báo tại LREC-COLING 2024, “Pruning befor
 
 ## Tái thực nghiệm Table 2
 
-| Tác vụ (accuracy) | BERTBASE | Random | +MC | +CS |
+Mỗi ô ghi accuracy (%) trong bài báo → accuracy khi chạy lại. Số trong ngoặc là kết quả chạy lại trừ điểm bài báo, tính theo điểm phần trăm. [Table 2 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=8)
+
+| Tác vụ | BERTBASE | Random | +MC | +CS |
 |:--|--:|--:|--:|--:|
-| MRPC | 85,78% | 76,96% | 81,13% | 85,78% |
-| SST-2 | 93,12% | 91,40% | 92,43% | 91,40% |
-| QNLI | 91,32% | 85,56% | 88,76% | 88,63% |
+| MRPC | 86,27 → 85,78 (−0,49) | 77,45 → 76,96 (−0,49) | 81,86 → 81,13 (−0,73) | 86,03 → 85,78 (−0,25) |
+| SST-2 | 93,12 → 93,12 (0,00) | 90,83 → 91,40 (+0,57) | 91,74 → 92,43 (+0,69) | 92,32 → 91,40 (−0,92) |
+| QNLI | 91,41 → 91,32 (−0,09) | 88,49 → 85,56 (−2,93) | 89,75 → 88,76 (−0,99) | 89,22 → 88,63 (−0,59) |
 
 ## Thực nghiệm Figure 4: thời gian pruning trên MNLI
 
