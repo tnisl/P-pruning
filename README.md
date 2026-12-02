@@ -77,12 +77,6 @@ Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số t�
 | Ours | 30% | 29,36% | 77,86% | 94,15 | 2,54× | v17 |
 | Ours | 20% | 19,79% | 73,71% | 73,52 | 3,26× | v17 |
 
-## Tái thực nghiệm Figure 5
-
-![Kết quả tái thực nghiệm Figure 5 với accuracy trên MRPC và Spearman trên STS-B ở bốn mức FLOPs mục tiêu.](experiments/figure5/figure5_reproduced_seed42.png)
-
-Biểu đồ dùng kết quả chạy full với seed `42`. Mỗi tác vụ có một mốc BERT chưa cắt tỉa (đường nét đứt) và bốn phương pháp cắt tỉa ở các mức FLOPs mục tiêu 70%, 60%, 50% và 40%. KCM + P-pruning dùng bản có hiệu chỉnh đầu ra.
-
 ## Chạy pruning và fine-tuning thủ công
 
 ### Bước 1: Tạo mask
