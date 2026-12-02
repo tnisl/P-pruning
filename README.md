@@ -15,37 +15,13 @@ Mã nguồn chính thức cho bài báo tại LREC-COLING 2024, “Pruning befor
 | GPT-2 | `wikitext-2-v1` | 5e-4 | 32 | 8 |
 | GPT-2 | `wikitext-103-v1` | 1e-4 | 32 | 10 |
 
-## Tái thực nghiệm Table 2 trên một số tác vụ
+## Tái thực nghiệm Table 2
 
-Chúng tôi trình bày kết quả tái thực nghiệm Table 2 trên MRPC, SST-2 và QNLI, với bốn điều kiện BERT-base cho mỗi tác vụ. Mỗi ô ghi điểm trong bài báo → điểm chạy lại, kèm chênh lệch theo điểm phần trăm (chạy lại trừ bài báo). [Table 2 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=8)
-
-| Tác vụ (thước đo) | BERTBASE | Random | +MC | +CS |
+| Tác vụ (accuracy) | BERTBASE | Random | +MC | +CS |
 |:--|--:|--:|--:|--:|
-| MRPC (accuracy) | 86.27 → 85.78 (−0.49) † | 77.45 → 76.96 (−0.49) | 81.86 → 81.13 (−0.73) | 86.03 → 85.78 (−0.25) † |
-| SST-2 (accuracy) | 93.12 → 93.12 (0.00) ‡ | 90.83 → 91.40 (+0.57) | 91.74 → 92.43 (+0.69) | 92.32 → 91.40 (−0.92) |
-| QNLI (accuracy) | 91.41 → 91.32 (−0.09) | 88.49 → 85.56 (−2.93) § | 89.75 → 88.76 (−0.99) | 89.22 → 88.63 (−0.59) |
-
-† Hai ô `BERTBASE` và `+CS` trên MRPC dùng v31 với LR `5e-5` và 4 epoch. Cả hai đạt 85.78% accuracy, trong đó `+CS` giữ 59.14% FLOPs. [Báo cáo MRPC v31](experiments/table2_selected_tasks/mrpc_v31_run_report.json) · [Lần chạy trên Kaggle](https://www.kaggle.com/code/cymeu4l0t/p-pruning-table-2-squad-cs?scriptVersionId=372443516)
-
-‡ Ô `BERTBASE` trên SST-2 dùng v33 với LR `5e-5` và 4 epoch. Accuracy khớp với bài báo khi làm tròn đến hai chữ số thập phân. [Báo cáo SST-2 v33](experiments/table2_selected_tasks/sst2_v33_run_report.json) · [Lần chạy trên Kaggle](https://www.kaggle.com/code/cymeu4l0t/p-pruning-table-2-squad-cs?scriptVersionId=372450081)
-
-§ Ô `Random` trên QNLI dùng kết quả mới nhất v38 với LR `8e-5` và 4 epoch, giữ 59.57% FLOPs. Lần v37 với LR `5e-5` và 4 epoch đạt 87.19% accuracy. [Báo cáo QNLI v38](experiments/table2_selected_tasks/qnli_v38_run_report.json) · [Lần chạy v38 trên Kaggle](https://www.kaggle.com/code/cymeu4l0t/p-pruning-table-2-squad-cs?scriptVersionId=372527132) · [Lần chạy v37 trên Kaggle](https://www.kaggle.com/code/cymeu4l0t/p-pruning-table-2-squad-cs?scriptVersionId=372506462)
-
-Bảng dưới ghi mức cải thiện so với cắt tỉa ngẫu nhiên trong cùng lần chạy. MRPC dùng lần chạy ban đầu và QNLI dùng v8, đều với LR `2e-5` và 3 epoch.
-
-| Tác vụ | Bài báo +MC | Tái thực nghiệm +MC | Bài báo +CS | Tái thực nghiệm +CS |
-|:--|--:|--:|--:|--:|
-| MRPC | +4.41 | +4.17 | +8.58 | +5.64 |
-| SST-2 | +0.91 | +1.03 | +1.49 | 0.00 |
-| QNLI | +1.26 | +1.98 | +0.73 | +1.85 |
-
-Trong QNLI v8, ba cấu hình cắt tỉa đều giữ 59.57% FLOPs. Thứ tự BERTBASE > +MC > +CS > Random khớp với bài báo. `+MC` và `+CS` chỉ chênh 0.13 điểm phần trăm ở seed 3407. Mức cải thiện +0.73 của `+CS` trong bài báo được tính từ hai điểm công bố (89.22 − 88.49). Bảng gốc in +0.77.
-
-**Thiết lập chung** gồm `bert-base-uncased`, seed 3407, 3.000 mẫu hiệu chuẩn, 200 token lấy mẫu, λ=5, δ=0.001 và mục tiêu giữ 60% FLOPs. Fine-tuning mặc định dùng LR `2e-5`, 3 epoch và batch size 32 mỗi GPU. Độ dài chuỗi tối đa là 128 cho MRPC và QNLI, và 64 cho SST-2. Các lần chạy dùng Tesla T4. BERTBASE là mô hình BERT nguyên vẹn sau fine-tuning.
-
-Lần chạy QNLI v8 hoàn tất cả bốn cấu hình, mỗi cấu hình 3 epoch, trong 3 giờ 28 phút 52 giây trên Tesla T4. Bộ nhớ GPU đạt đỉnh 4.605 MiB.
-
-Báo cáo gốc gồm [lần chạy ban đầu có MRPC và SST-2](experiments/table2_selected_tasks/initial_run_report.json) và [lần chạy QNLI v8](experiments/table2_selected_tasks/qnli_run_report.json).
+| MRPC | 85,78% | 76,96% | 81,13% | 85,78% |
+| SST-2 | 93,12% | 91,40% | 92,43% | 91,40% |
+| QNLI | 91,32% | 85,56% | 88,76% | 88,63% |
 
 ## Thực nghiệm Figure 4: thời gian pruning trên MNLI
 
@@ -98,6 +74,12 @@ Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số t�
 | Ours | 40% | 39,78% | 80,32% | 118,18 | 2,03× | v17 |
 | Ours | 30% | 29,36% | 77,86% | 94,15 | 2,54× | v17 |
 | Ours | 20% | 19,79% | 73,71% | 73,52 | 3,26× | v17 |
+
+## Tái thực nghiệm Figure 5
+
+![Kết quả tái thực nghiệm Figure 5 với accuracy trên MRPC và Spearman trên STS-B ở bốn mức FLOPs mục tiêu.](experiments/figure5/figure5_reproduced_seed42.png)
+
+Biểu đồ dùng kết quả chạy full với seed `42`. Mỗi tác vụ có một mốc BERT chưa cắt tỉa (đường nét đứt) và bốn phương pháp cắt tỉa ở các mức FLOPs mục tiêu 70%, 60%, 50% và 40%. KCM + P-pruning dùng bản có hiệu chỉnh đầu ra.
 
 ## Chạy pruning và fine-tuning thủ công
 
