@@ -8,7 +8,8 @@ print('Runtime:', sys.version, flush=True)
 # Kaggle now runs Python 3.13. Tokenizers 0.19.x (required by transformers
 # 4.44) has no compatible binary there; never fall back to a Rust source build.
 requirements = ['transformers==4.57.3', 'tokenizers==0.22.1', 'huggingface-hub==0.36.2',
-                'datasets==2.21.0', 'accelerate==1.11.0', 'scipy', 'scikit-learn']
+                'datasets==4.4.1' if OPTIONS['dataset'] == 'uvw' else 'datasets==2.21.0',
+                'accelerate==1.11.0', 'scipy', 'scikit-learn']
 def installed(requirement):
     name, _, version = requirement.partition('==')
     try:
@@ -41,7 +42,6 @@ from datasets import load_dataset
 from itertools import chain
 sys.path.insert(0, str(SOURCE))
 sys.path.insert(0, str(APP))
-from src.utils.data import get_dataset
 from src.utils.extract import extract_config, extract_key
 from src.utils.submodule import Architecture
 from src.mask.collect import collect_hidden_states
@@ -52,41 +52,60 @@ from gpt2_masks import gates, fisher, search, rescale
 assert torch.cuda.is_available(), 'GPU required'
 torch.set_num_threads(4)
 set_seed(OPTIONS['seed'])
-OUT = Path('/kaggle/working/results') / OPTIONS['dataset'] / OPTIONS['stage']
-OUT.mkdir(parents=True, exist_ok=True)
+dataset_name = OPTIONS['dataset']
+result_root = Path('/kaggle/working/results') / dataset_name
+result_root.mkdir(parents=True, exist_ok=True)
 def save(path, value):
     path.write_text(json.dumps(value, indent=2, allow_nan=False), encoding='utf-8')
-save(OUT/'manifest.json', {**OPTIONS, 'source_sha256': SOURCE_SHA256,
+
+def stage_directory(stage):
+    directory = result_root / stage
+    directory.mkdir(exist_ok=True)
+    save(directory/'manifest.json', {**manifest, 'stage': stage})
+    save(directory/'data_sizes.json', {key: len(split) for key, split in data.items()})
+    return directory
+
+task = {'wikitext2': 'wikitext-2-v1', 'ptb': 'penn_treebank', 'uvw': 'undertheseanlp/UVW-2026'}[dataset_name]
+epochs = 20 if dataset_name == 'ptb' else 10
+model_options = {'revision': '607a30d783dfa663caf39e06633721c8d4cfcd7e'} if dataset_name == 'uvw' else {}
+manifest = {**OPTIONS, 'source_sha256': SOURCE_SHA256, 'model': 'gpt2', 'epochs': epochs, **model_options,
     'python': sys.version, 'packages': {name: importlib.metadata.version(name) for name in
         ['torch','transformers','tokenizers','datasets','accelerate','huggingface-hub']},
     'mask_tuning_status': 'gpt2-v3: upstream search-only teacher, damped reconstruction, held-out train selection',
-    'kcm_status': 'gpt2-v3: independent FFN-only KCM, held-out train selection', 'evaluation': '512-token nonoverlapping blocks, token-weighted causal NLL; no PPL clipping'})
-task = 'wikitext-2-v1' if OPTIONS['dataset'] == 'wikitext2' else 'penn_treebank'
-epochs = 10 if OPTIONS['dataset'] == 'wikitext2' else 20
-tokenizer = AutoTokenizer.from_pretrained('gpt2')
-# Same tokenize/concatenate/block recipe as src/utils/data.py, with explicit
-# datasets-2.x PTB script opt-in and one process for deterministic grouping.
-raw = load_dataset('ptb_text_only', 'penn_treebank', trust_remote_code=True) if task == 'penn_treebank' else load_dataset('wikitext', task)
-column = 'sentence' if task == 'penn_treebank' else 'text'
-def tokenize(batch):
-    return tokenizer(batch[column])
-tokens = raw.map(tokenize, batched=True, remove_columns=raw['train'].column_names)
-def group(batch):
-    joined={k:list(chain.from_iterable(v)) for k,v in batch.items()}
-    length=len(joined['input_ids'])//512*512
-    result={k:[v[i:i+512] for i in range(0,length,512)] for k,v in joined.items()}
-    result['labels']=[x.copy() for x in result['input_ids']]
-    return result
-blocks=tokens.map(group,batched=True)
-data = {'train':blocks['train'],'valid':blocks['validation'],'test':blocks['test']}
+    'kcm_status': 'gpt2-v3: independent FFN-only KCM, held-out train selection',
+    'evaluation': '512-token nonoverlapping blocks, token-weighted causal NLL; no PPL clipping'}
+tokenizer = AutoTokenizer.from_pretrained('gpt2', **model_options)
+if dataset_name == 'uvw':
+    from uvw import load_uvw
+
+    print('Preparing pinned UVW-2026 splits', flush=True)
+    data, manifest['dataset_subset'] = load_uvw(tokenizer, OPTIONS['seed'])
+else:
+    # Preserve the original PTB and WikiText-2 grouping recipe.
+    raw = load_dataset('ptb_text_only', task, trust_remote_code=True) if dataset_name == 'ptb' else load_dataset('wikitext', task)
+    column = 'sentence' if dataset_name == 'ptb' else 'text'
+
+    def tokenize(batch):
+        return tokenizer(batch[column])
+
+    def group(batch):
+        joined={k:list(chain.from_iterable(v)) for k,v in batch.items()}
+        length=len(joined['input_ids'])//512*512
+        result={k:[v[i:i+512] for i in range(0,length,512)] for k,v in joined.items()}
+        result['labels']=[x.copy() for x in result['input_ids']]
+        return result
+
+    tokens = raw.map(tokenize, batched=True, remove_columns=raw['train'].column_names)
+    blocks = tokens.map(group, batched=True)
+    data = {'train':blocks['train'],'valid':blocks['validation'],'test':blocks['test']}
 for split, ds in data.items():
-    if min(map(len, ds['input_ids'])) != 512:
+    if not len(ds) or any(len(row) != 512 for row in ds['input_ids']):
         raise RuntimeError(f'{split}: repo grouping emitted short blocks; preprocessing must be reviewed')
-save(OUT/'data_sizes.json', {k: len(v) for k,v in data.items()})
+print('Data blocks:', {key: len(split) for key, split in data.items()}, flush=True)
 def loader(ds, size=1):
     return DataLoader(ds, batch_size=size, collate_fn=default_data_collator, shuffle=False)
 def fresh():
-    return AutoModelForCausalLM.from_pretrained('gpt2', attn_implementation='eager').cuda()
+    return AutoModelForCausalLM.from_pretrained('gpt2', attn_implementation='eager', **model_options).cuda()
 @torch.no_grad()
 def evaluate(model, ds, h=None, n=None):
     model.eval(); total = 0.; count = 0
@@ -105,23 +124,27 @@ def train(model, directory):
         gradient_accumulation_steps=32//OPTIONS['micro_batch'], per_device_eval_batch_size=1,
         eval_strategy='epoch',save_strategy='epoch',load_best_model_at_end=True,
         metric_for_best_model='loss',greater_is_better=False,save_total_limit=1,
+        save_only_model=dataset_name == 'uvw',
         seed=OPTIONS['seed'],data_seed=OPTIONS['seed'],fp16=False,report_to='none',
         logging_steps=50,optim='adamw_torch',weight_decay=0.,warmup_ratio=0.)
     trainer=Trainer(model=model,args=args,train_dataset=data['train'],eval_dataset=data['valid'],
-                    data_collator=default_data_collator,tokenizer=tokenizer)
+                    data_collator=default_data_collator,processing_class=tokenizer)
     start=time.perf_counter(); trainer.train()
     result={'train_seconds':time.perf_counter()-start,'validation':evaluate(model,data['valid']),
             'test':evaluate(model,data['test'])}
     save(directory/'results.json',result)
     return result
 
-results=[]
-if OPTIONS['stage']=='baseline':
+def run_baseline(OUT):
+    print('START baseline', flush=True)
     model=fresh(); result=train(model,OUT)
     model.save_pretrained(OUT/'best_model');tokenizer.save_pretrained(OUT/'best_model')
-    save(OUT/'baseline_manifest.json',{**OPTIONS,'task':task})
-    print(json.dumps(result),flush=True)
-elif OPTIONS['stage']=='dual_cp':
+    save(OUT/'baseline_manifest.json',{**manifest,'stage':'baseline','task':task})
+    print('DONE baseline: '+json.dumps(result),flush=True)
+
+
+def run_dual_cp(OUT):
+    results=[]
     base=fresh(); config=extract_config('gpt2',base)
     calibration=data['train'].remove_columns('labels')
     indices=random.sample(range(len(calibration)), min(3000,len(calibration)))
@@ -153,12 +176,20 @@ elif OPTIONS['stage']=='dual_cp':
         results.append(result);save(OUT/'results.json',results)
         print(f'DONE dual_cp FLOPs={ratio:.1f}: '+json.dumps(result),flush=True)
         del model,arch;gc.collect();torch.cuda.empty_cache()
-else:
-    candidates=list(Path('/kaggle/input').rglob('baseline_manifest.json'))
-    candidates=[p for p in candidates if json.loads(p.read_text())['dataset']==OPTIONS['dataset']]
-    if len(candidates)!=1:raise RuntimeError(f'Expected one baseline output: {candidates}')
-    manifest=json.loads(candidates[0].read_text())
-    if manifest['seed']!=OPTIONS['seed']:raise RuntimeError('Baseline seed mismatch')
+def run_postprune(OUT, baseline=None):
+    results=[]
+    if baseline is None:
+        candidates = [path.parent for path in Path('/kaggle/input').rglob('baseline_manifest.json')
+                      if json.loads(path.read_text())['dataset'] == dataset_name]
+        if len(candidates) != 1:
+            raise RuntimeError(f'Expected one baseline output: {candidates}')
+        baseline = candidates[0]
+    baseline_manifest = json.loads((baseline/'baseline_manifest.json').read_text())
+    if baseline_manifest['seed'] != OPTIONS['seed']:
+        raise RuntimeError('Baseline seed mismatch')
+    if dataset_name == 'uvw' and any(baseline_manifest.get(key) != manifest[key]
+                                      for key in ('revision', 'dataset_subset')):
+        raise RuntimeError('Baseline GPT-2 revision or UVW subset mismatch')
     shuffled_train = data['train'].shuffle(seed=OPTIONS['seed'])
     # Set aside disjoint training blocks before computing scores or fitting scales.
     holdout_size = min(64, len(shuffled_train) // 4)
@@ -183,7 +214,7 @@ else:
         method_out=OUT/method
         method_out.mkdir(exist_ok=True)
         print(f'START METHOD {method}: calibration',flush=True)
-        model=AutoModelForCausalLM.from_pretrained(candidates[0].parent/'best_model',attn_implementation='eager').cuda().eval()
+        model=AutoModelForCausalLM.from_pretrained(baseline/'best_model',attn_implementation='eager').cuda().eval()
         if method=='mask_tuning':
             hg,ng=fisher(model,batches)
         else:
@@ -238,3 +269,14 @@ else:
         del model
         gc.collect();torch.cuda.empty_cache()
         print(f'DONE METHOD {method}',flush=True)
+
+
+stage = OPTIONS['stage']
+if stage in ('baseline', 'all'):
+    baseline_dir = stage_directory('baseline')
+    run_baseline(baseline_dir)
+    gc.collect();torch.cuda.empty_cache()
+if stage in ('postprune', 'all'):
+    run_postprune(stage_directory('postprune'), baseline_dir if stage == 'all' else None)
+if stage in ('dual_cp', 'all'):
+    run_dual_cp(stage_directory('dual_cp'))

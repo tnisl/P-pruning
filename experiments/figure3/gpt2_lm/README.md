@@ -1,7 +1,19 @@
-# Figure 3 — GPT-2 trên WikiText-2 và PTB
+# Figure 3 — GPT-2 trên WikiText-2, PTB và UVW-2026
 
 Code chạy baseline, Dual-CP, KCM và bản chuyển đổi Mask-Tuning cho GPT-2.
 Các script đóng gói job từ runner và adapter trong thư mục này. Các lần chạy cũ có thể đã dùng phiên bản runner hoặc adapter khác.
+
+## Thực nghiệm tiếng Việt trên UVW-2026
+
+Job `uvw` dùng GPT-2 gốc, seed mặc định `2024`, learning rate `1e-4`, 10 epoch, effective batch size 32 và block 512 token. Runner cố định revision của dataset lẫn mô hình. Trong từng split của UVW-2026, runner xáo trộn theo bài viết, thêm EOS và đóng gói thành 4.096 block train, 426 block validation và 480 block test. Manifest lưu số bài, số token và hash danh sách bài đã chọn. [Dataset UVW-2026](https://huggingface.co/datasets/undertheseanlp/UVW-2026)
+
+Từ thư mục gốc repo, dùng `-Stage all` để chạy GPT-2 dense, KCM, Mask-Tuning và Dual-CP trong cùng một phiên. Post-pruning dùng checkpoint dense vừa train. Dual-CP tạo mask từ GPT-2 pretrained và fine-tune riêng ở mỗi mức FLOPs. Chọn checkpoint theo validation loss và báo test perplexity gốc. Kết quả lưu theo từng giai đoạn dưới `/kaggle/working/results/uvw/`.
+
+```powershell
+.\experiments\figure3\gpt2_lm\submit.ps1 -KaggleUsername your-kaggle-username -Dataset uvw -Stage all
+```
+
+Có thể dùng `-Stage baseline`, `-Stage postprune -Method both` và `-Stage dual_cp` cho các phiên riêng. `-RelativeFlops 0.9,0.6` chạy hai mức ví dụ thay cho cả sweep. `-PrepareOnly` tạo gói chạy cục bộ.
 
 ## Nguồn đã đối chiếu
 

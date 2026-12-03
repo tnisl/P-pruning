@@ -3,13 +3,14 @@ import argparse,base64,hashlib,io,json,zipfile
 from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument('--username',required=True)
-p.add_argument('--dataset',choices=['wikitext2','ptb'],required=True)
-p.add_argument('--stage',choices=['baseline','dual_cp','postprune'],required=True)
-p.add_argument('--method',choices=['kcm','mask_tuning','both'],default='mask_tuning')
+p.add_argument('--dataset',choices=['wikitext2','ptb','uvw'],required=True)
+p.add_argument('--stage',choices=['baseline','dual_cp','postprune','all'],required=True)
+p.add_argument('--method',choices=['kcm','mask_tuning','both'])
 p.add_argument('--seed',type=int,default=2024)
 p.add_argument('--micro-batch',type=int,default=2)
 p.add_argument('--ratios',type=float,nargs='+',default=[.9,.8,.7,.6,.5])
 a=p.parse_args()
+a.method = a.method or ('both' if a.stage == 'all' else 'mask_tuning')
 if a.micro_batch<1 or 32%a.micro_batch:p.error('micro-batch must divide effective batch 32')
 if any(r not in [.9,.8,.7,.6,.5] for r in a.ratios):p.error('Figure3 ratios are .9,.8,.7,.6,.5')
 folder=Path(__file__).resolve().parent
@@ -19,7 +20,8 @@ with zipfile.ZipFile(buffer,'w',zipfile.ZIP_DEFLATED) as z:
     for f in source.rglob('*'):
         if f.is_file() and '__pycache__' not in f.parts and f.suffix in ['.py','.md']:
             z.write(f,'source/'+f.relative_to(source).as_posix())
-    z.write(folder/'gpt2_masks.py','app/gpt2_masks.py')
+    for name in ('gpt2_masks.py', 'uvw.py'):
+        z.write(folder/name, 'app/'+name)
 payload=buffer.getvalue()
 options=vars(a).copy();options.pop('username')
 slug=f'p-pruning-{a.dataset}-gpt2-'+(a.method if a.stage=='postprune' else a.stage.replace('_','-'))
