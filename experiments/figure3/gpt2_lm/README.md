@@ -15,6 +15,16 @@ Từ thư mục gốc repo, dùng `-Stage all` để chạy GPT-2 dense, KCM, Ma
 
 Có thể dùng `-Stage baseline`, `-Stage postprune -Method both` và `-Stage dual_cp` cho các phiên riêng. `-RelativeFlops 0.9,0.6` chạy hai mức ví dụ thay cho cả sweep. `-PrepareOnly` tạo gói chạy cục bộ.
 
+### Test perplexity theo nhóm bài viết ở 60% FLOPs
+
+Gắn output của [phiên UVW v1](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-all/output?scriptVersionId=377410272) vào notebook Kaggle rồi chạy lệnh dưới đây từ thư mục gốc repo. Script dùng lại GPT-2 dense và ba mô hình đã cắt ở mức 60% FLOPs. Script kiểm tra lại loss toàn tập so với kết quả v1 trước khi lưu điểm từng nhóm.
+
+```bash
+python experiments/figure3/gpt2_lm/eval_uvw_groups.py --input-root /kaggle/input --output-dir /kaggle/working/uvw_grouped
+```
+
+`results.json` ghi số bài, số token được dự đoán và perplexity cho `người`, `đơn vị phân loại` và `còn lại`. Mỗi token được gán về bài gốc trong cùng 480 block test như v1. Báo cáo cũng tính lại điểm tổng sau khi loại phần loss của bài có nhiều token được chấm nhất, với ngữ cảnh dự đoán gốc.
+
 ## Nguồn đã đối chiếu
 
 - Paper: https://aclanthology.org/2024.lrec-main.1162.pdf — mục 4, 4.2, Figure 3.

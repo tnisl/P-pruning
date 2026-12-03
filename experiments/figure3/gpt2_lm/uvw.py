@@ -14,17 +14,23 @@ SPLIT_BLOCKS = {'train': 4096, 'validation': 426, 'test': 480}
 
 
 def make_blocks(articles, tokenizer, count, seed):
+    blocks, manifest, _ = pack_articles(articles, tokenizer, count, seed)
+    return blocks, manifest
+
+
+def pack_articles(articles, tokenizer, count, seed):
     budget = count * BLOCK_SIZE
     token_ids = []
-    article_ids = []
+    spans = []
     for batch in articles.shuffle(seed=seed).iter(batch_size=32):
         encodings = tokenizer(batch['content'], return_attention_mask=False, verbose=False)['input_ids']
         for article_id, encoding in zip(batch['id'], encodings):
             if not encoding:
                 continue
-            article_ids.append(article_id)
+            start = len(token_ids)
             token_ids.extend(encoding)
             token_ids.append(tokenizer.eos_token_id)
+            spans.append((article_id, start, min(len(token_ids), budget)))
             if len(token_ids) >= budget:
                 break
         if len(token_ids) >= budget:
@@ -38,14 +44,19 @@ def make_blocks(articles, tokenizer, count, seed):
         'attention_mask': [[1] * BLOCK_SIZE] * count,
         'labels': input_ids,
     })
+    article_ids = [article_id for article_id, _, _ in spans]
     article_hash = hashlib.sha256(json.dumps(article_ids, ensure_ascii=False).encode('utf-8')).hexdigest()
-    return blocks, {'articles': len(article_ids), 'article_ids_sha256': article_hash, 'tokens': budget}
+    return blocks, {'articles': len(spans), 'article_ids_sha256': article_hash, 'tokens': budget}, spans
+
+
+def load_articles(splits, columns):
+    urls = {split: f'https://huggingface.co/datasets/{DATASET}/resolve/{REVISION}/{split}.parquet'
+            for split in splits}
+    return load_dataset('parquet', data_files=urls, columns=columns)
 
 
 def load_uvw(tokenizer, seed):
-    urls = {split: f'https://huggingface.co/datasets/{DATASET}/resolve/{REVISION}/{split}.parquet'
-            for split in SPLIT_BLOCKS}
-    raw = load_dataset('parquet', data_files=urls, columns=['id', 'content'])
+    raw = load_articles(SPLIT_BLOCKS, ['id', 'content'])
     data = {}
     manifest = {'dataset': DATASET, 'revision': REVISION, 'seed': seed, 'splits': {}}
     for split, count in SPLIT_BLOCKS.items():
