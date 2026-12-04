@@ -9,6 +9,7 @@ from datasets import Dataset, load_dataset
 DATASET = 'undertheseanlp/UVW-2026'
 REVISION = 'a0a79294e4568137e25828bb3f2a4cde8546e1fb'
 BLOCK_SIZE = 512
+GROUPS = ('người', 'đơn vị phân loại', 'còn lại')
 # Roughly match the scale of WikiText-2 with a budget in GPT-2 tokens.
 SPLIT_BLOCKS = {'train': 4096, 'validation': 426, 'test': 480}
 

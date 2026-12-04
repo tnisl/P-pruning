@@ -199,9 +199,28 @@ def run_dual_cp(OUT):
         del model,arch;gc.collect();torch.cuda.empty_cache()
 
 
-def run_lambda_ablation(directory):
-    from uvw_scoring import load_grouped_test, scored_rows, summarize, summarize_groups
+def grouped_test_data(seed):
+    from uvw_scoring import load_grouped_test
 
+    grouped = load_grouped_test(tokenizer, seed, manifest['dataset_subset']['splits']['test'])
+    if grouped[0] != list(data['test']['input_ids']):
+        raise ValueError('Grouped test tokens differ from the standard test split')
+    return grouped
+
+
+def evaluate_test_groups(model, grouped, test, directory):
+    from uvw_scoring import scored_rows, summarize, summarize_groups
+
+    rows = scored_rows(model, None, *grouped)
+    total = summarize(rows)
+    if (total['predicted_tokens'] != test['predicted_tokens'] or
+            not math.isclose(total['loss'], test['loss'], abs_tol=0.002)):
+        raise ValueError('Grouped and standard test scores differ')
+    save(directory/'per_article.json', rows)
+    return summarize_groups(rows)
+
+
+def run_lambda_ablation(directory):
     seed = OPTIONS['seed']
     ratio = OPTIONS['ratios'][0]
     set_seed(seed)
@@ -219,9 +238,7 @@ def run_lambda_ablation(directory):
         print(f'DONE mask lambda={allocation}: {budget}', flush=True)
     del ht, nt, attention, neurons
 
-    blocks, article_indices, articles = load_grouped_test(tokenizer, seed, manifest['dataset_subset']['splits']['test'])
-    if blocks != list(data['test']['input_ids']):
-        raise ValueError('Grouped test tokens differ from the standard test split')
+    grouped = grouped_test_data(seed)
     for allocation, (heads, ffn) in masks.items():
         print(f'START finetune lambda={allocation}', flush=True)
         set_seed(seed)
@@ -234,16 +251,83 @@ def run_lambda_ablation(directory):
         save(directory/'results.json', results)
         result['after_finetune'] = train(model, run_dir)
         save(directory/'results.json', results)
-        rows = scored_rows(model, None, blocks, article_indices, articles)
-        grouped_total = summarize(rows)
-        original_total = result['after_finetune']['test']
-        if (grouped_total['predicted_tokens'] != original_total['predicted_tokens'] or
-                not math.isclose(grouped_total['loss'], original_total['loss'], abs_tol=0.002)):
-            raise ValueError(f'Lambda {allocation}: grouped and standard test scores differ')
-        result['test_groups'] = summarize_groups(rows)
-        save(run_dir/'per_article.json', rows)
+        result['test_groups'] = evaluate_test_groups(model, grouped, result['after_finetune']['test'], run_dir)
         save(directory/'results.json', results)
         print(f'DONE finetune lambda={allocation}: {json.dumps(result, ensure_ascii=False)}', flush=True)
+        del model
+        torch.cuda.empty_cache()
+
+
+def run_calibration_ablation(directory):
+    from calibration_sampling import calibration_groups, sample_pair
+    from context_ablation import mask_jaccard
+    from uvw import BLOCK_SIZE, GROUPS, load_articles
+
+    seed = OPTIONS['seed']
+    rng = random.Random(seed)
+    blocks = rng.sample(range(len(data['train'])), min(3000, len(data['train'])))
+    save(directory/'calibration_indices.json', blocks)
+    calibration = data['train'].remove_columns('labels')
+    batches = loader(Subset(calibration, blocks))
+    articles = load_articles(['train'], ['id', 'main_category'])['train']
+    groups = calibration_groups(train_spans, dict(zip(articles['id'], articles['main_category'])), blocks)
+    base = fresh()
+    config = extract_config('gpt2', base)
+    architecture = Architecture(base, extract_key('gpt2_lm'), config)
+    results, masks = {}, {}
+    for calibration_seed in (seed, seed + 1, seed + 2):
+        samples = sample_pair(groups, rng if calibration_seed == seed else random.Random(calibration_seed))
+        for strategy, indices in samples.items():
+            print(f'START calibration {strategy} seed={calibration_seed}', flush=True)
+            run_dir = directory/f'{strategy}_{calibration_seed}'
+            run_dir.mkdir(exist_ok=True)
+            counts = dict.fromkeys(GROUPS, 0)
+            anchors = []
+            for index in indices:
+                block, position = divmod(index, BLOCK_SIZE)
+                label = GROUPS[groups[block, position]]
+                counts[label] += 1
+                anchors.append({'train_block': blocks[block], 'position': position, 'group': label})
+            save(run_dir/'anchors.json', anchors)
+            attention, neurons = collect_hidden_states(architecture, batches, token_indices=indices)
+            ht = derive_head_tree(config, attention)[1]
+            nt = derive_neuron_tree(config, neurons)[1]
+            heads, ffn, budget = select_dual_cp_masks(config, OPTIONS['ratios'][0], ht, nt, attention, neurons)
+            del ht, nt, attention, neurons
+            masks[strategy, calibration_seed] = (heads, ffn)
+            result = {'strategy': strategy, 'calibration_seed': calibration_seed, 'anchor_groups': counts,
+                      'lambda': 5, **budget}
+            if calibration_seed != seed:
+                ref_heads, ref_ffn = masks[strategy, seed]
+                result['jaccard_vs_primary_seed'] = {'heads': mask_jaccard(heads, ref_heads),
+                                                     'neurons': mask_jaccard(ffn, ref_ffn)}
+            if strategy == 'stratified':
+                ref_heads, ref_ffn = masks['random', calibration_seed]
+                result['jaccard_vs_paired_random'] = {'heads': mask_jaccard(heads, ref_heads),
+                                                     'neurons': mask_jaccard(ffn, ref_ffn)}
+            results[run_dir.name] = result
+            torch.save({'heads': heads, 'neurons': ffn}, run_dir/'masks.pt')
+            save(directory/'results.json', results)
+            print(f'DONE calibration {strategy} seed={calibration_seed}: {budget}', flush=True)
+    del base, architecture
+    torch.cuda.empty_cache()
+
+    grouped = grouped_test_data(seed)
+    for strategy in ('random', 'stratified'):
+        print(f'START finetune {strategy} seed={seed}', flush=True)
+        set_seed(seed)
+        model = fresh()
+        Architecture(model, extract_key('gpt2_lm'), config).prune(*masks[strategy, seed])
+        model.cuda()
+        run_dir = directory/f'{strategy}_{seed}'
+        result = results[run_dir.name]
+        result['validation_before_finetune'] = evaluate(model, data['valid'])
+        save(directory/'results.json', results)
+        result['after_finetune'] = train(model, run_dir)
+        save(directory/'results.json', results)
+        result['test_groups'] = evaluate_test_groups(model, grouped, result['after_finetune']['test'], run_dir)
+        save(directory/'results.json', results)
+        print(f'DONE finetune {strategy}: {json.dumps(result, ensure_ascii=False)}', flush=True)
         del model
         torch.cuda.empty_cache()
 
@@ -413,3 +497,5 @@ if stage == 'context_ablation':
     run_context_ablation(stage_directory(stage))
 if stage == 'lambda_ablation':
     run_lambda_ablation(stage_directory(stage))
+if stage == 'calibration_ablation':
+    run_calibration_ablation(stage_directory(stage))

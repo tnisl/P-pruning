@@ -9,26 +9,31 @@ from tqdm import tqdm
 logger = logging.getLogger()
 
 
-def collect_hidden_states(arch: Architecture, dataloader):
+def collect_hidden_states(arch: Architecture, dataloader, *, token_indices=None):
     model_config = arch.model_config
-    sampled = 200
-    for index, arg in enumerate(sys.argv[1:]):
-        if arg == "--sampling_tokens":
-            sampled = int(sys.argv[index + 2])
-        elif arg.startswith("--sampling_tokens="):
-            sampled = int(arg.split("=", 1)[1])
-
     dataset = dataloader.dataset
     total_tokens = sum(int(sum(dataset[index]["attention_mask"])) for index in range(len(dataset)))
-    assert 0 < sampled <= total_tokens
+    if token_indices is None:
+        sampled = 200
+        for index, arg in enumerate(sys.argv[1:]):
+            if arg == "--sampling_tokens":
+                sampled = int(sys.argv[index + 2])
+            elif arg.startswith("--sampling_tokens="):
+                sampled = int(arg.split("=", 1)[1])
+        assert 0 < sampled <= total_tokens
 
-    # mask.py normally draws these indices after collecting every activation.
-    # The forward passes below are in eval mode and do not consume Python random state.
-    selected_indices = random.sample(range(total_tokens), sampled)
-    state = random.getstate()
-    downstream_order = random.sample(range(sampled), sampled)
-    random.setstate(state)
-    slot_for_token = dict(zip(selected_indices, downstream_order))
+        # mask.py reorders the activations after collection.
+        selected_indices = random.sample(range(total_tokens), sampled)
+        state = random.getstate()
+        downstream_order = random.sample(range(sampled), sampled)
+        random.setstate(state)
+        slot_for_token = dict(zip(selected_indices, downstream_order))
+    else:
+        sampled = len(token_indices)
+        slot_for_token = {token: slot for slot, token in enumerate(token_indices)}
+        if (not sampled or len(slot_for_token) != sampled or
+                min(slot_for_token) < 0 or max(slot_for_token) >= total_tokens):
+            raise ValueError("Expected distinct valid token indices in the calibration dataset")
 
     selected_by_example = {}
     token = 0

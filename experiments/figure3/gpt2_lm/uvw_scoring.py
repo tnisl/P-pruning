@@ -7,10 +7,7 @@ import torch
 from torch.nn import functional as F
 
 from gpt2_masks import gates
-from uvw import BLOCK_SIZE, SPLIT_BLOCKS, load_articles, pack_articles
-
-
-GROUPS = ('người', 'đơn vị phân loại', 'còn lại')
+from uvw import BLOCK_SIZE, GROUPS, SPLIT_BLOCKS, load_articles, pack_articles
 
 
 def article_indices(spans, block_size):

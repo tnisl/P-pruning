@@ -45,6 +45,16 @@ Job `lambda_ablation` so sánh `λ = 3, 5, 7` ở mục tiêu giữ lại 60% FL
 
 `/kaggle/working/results/uvw/lambda_ablation/results.json` ghi FLOPs thực tế toàn mô hình và riêng từng phần, dev perplexity trước fine-tuning, cùng dev và test perplexity sau fine-tuning. Điểm test được báo kèm ba nhóm `người`, `đơn vị phân loại` và `còn lại`.
 
+### Lấy mẫu hiệu chuẩn theo nhóm bài viết
+
+Job `calibration_ablation` dùng chung 3.000 block train dài 512 token, λ = 5 và mục tiêu 60% FLOPs. Mỗi nhánh lấy 200 activation theo vị trí token trong block. Nhánh ngẫu nhiên lấy đều trên các token. Nhánh phân tầng giữ cùng vị trí với nhánh ngẫu nhiên và lấy 67/67/66 token thuộc ba nhóm `người`, `đơn vị phân loại`, `còn lại`. Nhóm được xác định theo bài chứa token tương ứng, kể cả với block có nhiều bài.
+
+```powershell
+.\experiments\figure3\gpt2_lm\submit.ps1 -KaggleUsername your-kaggle-username -Dataset uvw -Stage calibration_ablation
+```
+
+Hai nhánh seed 2024 dùng cùng cấu hình fine-tuning và các split của Figure 3 UVW. Hai seed hiệu chuẩn tiếp theo chỉ tạo mask trên cùng pool để đo Jaccard qua seed. Trong `/kaggle/working/results/uvw/calibration_ablation/`, `results.json` ghi FLOPs thực tế, số token calibration theo nhóm, Jaccard, dev PPL trước và sau fine-tune, test PPL tổng thể và theo nhóm. Các thư mục con lưu vị trí token calibration, mask và kết quả theo bài nếu đã fine-tune.
+
 ## Nguồn đã đối chiếu
 
 - Paper: https://aclanthology.org/2024.lrec-main.1162.pdf — mục 4, 4.2, Figure 3.
