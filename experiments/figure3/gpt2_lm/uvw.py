@@ -56,10 +56,17 @@ def load_articles(splits, columns):
 
 
 def load_uvw(tokenizer, seed):
+    data, manifest, _ = load_uvw_with_train_spans(tokenizer, seed)
+    return data, manifest
+
+
+def load_uvw_with_train_spans(tokenizer, seed):
     raw = load_articles(SPLIT_BLOCKS, ['id', 'content'])
     data = {}
     manifest = {'dataset': DATASET, 'revision': REVISION, 'seed': seed, 'splits': {}}
     for split, count in SPLIT_BLOCKS.items():
-        data['valid' if split == 'validation' else split], manifest['splits'][split] = make_blocks(
+        data['valid' if split == 'validation' else split], manifest['splits'][split], spans = pack_articles(
             raw[split], tokenizer, count, seed)
-    return data, manifest
+        if split == 'train':
+            train_spans = spans
+    return data, manifest, train_spans

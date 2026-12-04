@@ -25,6 +25,16 @@ python experiments/figure3/gpt2_lm/eval_uvw_groups.py --input-root /kaggle/input
 
 `results.json` ghi số bài, số token được dự đoán và perplexity cho `người`, `đơn vị phân loại` và `còn lại`. Mỗi token được gán về bài gốc trong cùng 480 block test như v1. Báo cáo cũng tính lại điểm tổng sau khi loại phần loss của bài có nhiều token được chấm nhất, với ngữ cảnh dự đoán gốc.
 
+### Độ dài context hiệu chuẩn của Dual-CP
+
+Job `context_ablation` chọn 200 vị trí trong phần train UVW-2026 đã dùng ở Figure 3. Mỗi vị trí có ba cửa sổ cùng kết thúc tại token đó trong cùng bài, dài 128, 512 và 1.024 token. Các token chung giữ nguyên `position_ids`, và runner lấy activation tại token cuối của mỗi cửa sổ. Context chỉ thay đổi ở bước hiệu chuẩn. Cả ba mask giữ mục tiêu 60% FLOPs theo độ dài tham chiếu 512 token và dùng cùng cấu hình fine-tuning, validation và test của UVW.
+
+```powershell
+.\experiments\figure3\gpt2_lm\submit.ps1 -KaggleUsername your-kaggle-username -Dataset uvw -Stage context_ablation
+```
+
+Trong `/kaggle/working/results/uvw/context_ablation/`, `anchors.json` lưu vị trí token ghép cặp và `results.json` lưu FLOPs thực tế, cosine similarity theo layer, Jaccard so với mask 512, validation perplexity trước fine-tuning, cùng validation và test perplexity sau fine-tuning. Mặc định dùng một seed `2024`, có thể lặp bằng `-Seed`.
+
 ## Nguồn đã đối chiếu
 
 - Paper: https://aclanthology.org/2024.lrec-main.1162.pdf — mục 4, 4.2, Figure 3.

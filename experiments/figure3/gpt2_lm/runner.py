@@ -76,10 +76,10 @@ manifest = {**OPTIONS, 'source_sha256': SOURCE_SHA256, 'model': 'gpt2', 'epochs'
     'evaluation': '512-token nonoverlapping blocks, token-weighted causal NLL; no PPL clipping'}
 tokenizer = AutoTokenizer.from_pretrained('gpt2', **model_options)
 if dataset_name == 'uvw':
-    from uvw import load_uvw
+    from uvw import load_uvw_with_train_spans
 
     print('Preparing pinned UVW-2026 splits', flush=True)
-    data, manifest['dataset_subset'] = load_uvw(tokenizer, OPTIONS['seed'])
+    data, manifest['dataset_subset'], train_spans = load_uvw_with_train_spans(tokenizer, OPTIONS['seed'])
 else:
     # Preserve the original PTB and WikiText-2 grouping recipe.
     raw = load_dataset('ptb_text_only', task, trust_remote_code=True) if dataset_name == 'ptb' else load_dataset('wikitext', task)
@@ -143,6 +143,27 @@ def run_baseline(OUT):
     print('DONE baseline: '+json.dumps(result),flush=True)
 
 
+def select_dual_cp_masks(config, ratio, head_trees, neuron_trees, attention, neurons):
+    seq_len = 512  # Same reference, even when calibration uses a longer window.
+    head_cost = flops_per_head(seq_len, config['d_emb'], config['head_size'])
+    neuron_cost = flops_per_neuron(seq_len, config['d_emb'])
+    attention_cost = head_cost * config['head_num'] * config['layer_num']
+    ffn_cost = neuron_cost * config['d_ffn'] * config['layer_num']
+    total = attention_cost + ffn_cost
+    removed = (1 - ratio) * total / 6
+    if attention_cost - removed <= 0 or ffn_cost - 5 * removed <= 0:
+        raise RuntimeError('Original lambda5 budget infeasible')
+    head_threshold, heads = calculate_retained_head(
+        seq_len, config, attention_cost - removed, head_trees, attention)
+    neuron_threshold, ffn = calculate_retained_neuron(
+        seq_len, config, ffn_cost - 5 * removed, neuron_trees, neurons)
+    actual = float((head_cost * heads.sum() + neuron_cost * ffn.sum()) / total)
+    if actual > ratio + 1e-6:
+        raise RuntimeError('Budget exceeded')
+    return heads, ffn, {'target': ratio, 'actual': actual, 'flops_reference_tokens': seq_len,
+                        'head_threshold': head_threshold, 'neuron_threshold': neuron_threshold}
+
+
 def run_dual_cp(OUT):
     results=[]
     base=fresh(); config=extract_config('gpt2',base)
@@ -154,28 +175,80 @@ def run_dual_cp(OUT):
     attention=[x[order] for x in attention];neurons=[x[order] for x in neurons]
     _,ht=derive_head_tree(config,attention);_,nt=derive_neuron_tree(config,neurons)
     del base;gc.collect();torch.cuda.empty_cache()
-    hc=flops_per_head(512,768,64);nc=flops_per_neuron(512,768)
-    ac=hc*144;fc=nc*3072*12;total=ac+fc
     for ratio in OPTIONS['ratios']:
         print(f'START dual_cp FLOPs={ratio:.1f}', flush=True)
         directory=OUT/f'flops_{ratio:.1f}';directory.mkdir(exist_ok=True)
-        removed=(1-ratio)*total/6
-        if ac-removed<=0 or fc-5*removed<=0: raise RuntimeError('Original lambda5 budget infeasible')
-        _,h=calculate_retained_head(512,config,ac-removed,ht,attention)
-        _,n=calculate_retained_neuron(512,config,fc-5*removed,nt,neurons)
-        actual=float((hc*h.sum()+nc*n.sum())/total)
-        if actual>ratio+1e-6:raise RuntimeError('Budget exceeded')
+        h,n,budget=select_dual_cp_masks(config,ratio,ht,nt,attention,neurons)
         set_seed(OPTIONS['seed']);model=fresh()
         arch=Architecture(model,extract_key('gpt2_lm'),config);arch.prune(h,n);model.cuda()
         torch.save({'heads':h,'neurons':n},directory/'masks.pt')
         result=train(model,directory)
         torch.save(model.state_dict(),directory/'best_state_dict.pt')
-        result.update(target=ratio,actual=actual);save(directory/'results.json',result)
+        result.update(target=ratio,actual=budget['actual']);save(directory/'results.json',result)
         result['method']='dual_cp'
         save(directory/'results.json',result)
         results.append(result);save(OUT/'results.json',results)
         print(f'DONE dual_cp FLOPs={ratio:.1f}: '+json.dumps(result),flush=True)
         del model,arch;gc.collect();torch.cuda.empty_cache()
+
+
+def run_context_ablation(directory):
+    from context_ablation import CONTEXT_LENGTHS, collect_aligned, mask_jaccard, sample_windows, similarity_summary
+
+    seed = OPTIONS['seed']
+    ratio = OPTIONS['ratios'][0]
+    windows, anchors = sample_windows(list(chain.from_iterable(data['train']['input_ids'])), train_spans, seed)
+    save(directory/'anchors.json', anchors)
+    print(f'Sampled {len(anchors)} paired anchors across {len({a["article_id"] for a in anchors})} articles', flush=True)
+    model = fresh()
+    config = extract_config('gpt2', model)
+    architecture = Architecture(model, extract_key('gpt2_lm'), config)
+    results, masks = {}, {}
+    for length in CONTEXT_LENGTHS:
+        print(f'START calibration context={length}', flush=True)
+        attention, neurons = collect_aligned(architecture, windows, length, OPTIONS['micro_batch'])
+        head_distances, head_trees = derive_head_tree(config, attention)
+        head_similarity = similarity_summary(head_distances)
+        del head_distances
+        neuron_distances, neuron_trees = derive_neuron_tree(config, neurons)
+        neuron_similarity = similarity_summary(neuron_distances)
+        del neuron_distances
+        heads, ffn, budget = select_dual_cp_masks(config, ratio, head_trees, neuron_trees, attention, neurons)
+        masks[length] = (heads, ffn)
+        results[length] = {**budget, 'attention_similarity': head_similarity, 'ffn_similarity': neuron_similarity}
+        run_dir = directory/f'context_{length}'
+        run_dir.mkdir(exist_ok=True)
+        torch.save({'heads': heads, 'neurons': ffn}, run_dir/'masks.pt')
+        save(directory/'results.json', results)
+        print(f'DONE calibration context={length}: {budget}', flush=True)
+    del model, architecture
+    torch.cuda.empty_cache()
+
+    for length, (heads, ffn) in masks.items():
+        result = results[length]
+        result['jaccard_vs_512'] = {'heads': mask_jaccard(heads, masks[512][0]),
+                                    'neurons': mask_jaccard(ffn, masks[512][1])}
+        model = fresh()
+        Architecture(model, extract_key('gpt2_lm'), config).prune(heads, ffn)
+        result['validation_before_finetune'] = evaluate(model.cuda(), data['valid'])
+        save(directory/'results.json', results)
+        print(f'DONE validation context={length}: {result["validation_before_finetune"]}', flush=True)
+        del model
+        torch.cuda.empty_cache()
+
+    for length, (heads, ffn) in masks.items():
+        print(f'START finetune context={length}', flush=True)
+        set_seed(seed)
+        model = fresh()
+        Architecture(model, extract_key('gpt2_lm'), config).prune(heads, ffn)
+        result = train(model.cuda(), directory/f'context_{length}')
+        results[length]['after_finetune'] = result
+        save(directory/'results.json', results)
+        print(f'DONE finetune context={length}: {result}', flush=True)
+        del model
+        torch.cuda.empty_cache()
+
+
 def run_postprune(OUT, baseline=None):
     results=[]
     if baseline is None:
@@ -280,3 +353,5 @@ if stage in ('postprune', 'all'):
     run_postprune(stage_directory('postprune'), baseline_dir if stage == 'all' else None)
 if stage in ('dual_cp', 'all'):
     run_dual_cp(stage_directory('dual_cp'))
+if stage == 'context_ablation':
+    run_context_ablation(stage_directory(stage))
