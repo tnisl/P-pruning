@@ -143,29 +143,30 @@ def run_baseline(OUT):
     print('DONE baseline: '+json.dumps(result),flush=True)
 
 
-def select_dual_cp_masks(config, ratio, head_trees, neuron_trees, attention, neurons):
+def select_dual_cp_masks(config, ratio, head_trees, neuron_trees, attention, neurons, allocation=5):
     seq_len = 512  # Same reference, even when calibration uses a longer window.
     head_cost = flops_per_head(seq_len, config['d_emb'], config['head_size'])
     neuron_cost = flops_per_neuron(seq_len, config['d_emb'])
     attention_cost = head_cost * config['head_num'] * config['layer_num']
     ffn_cost = neuron_cost * config['d_ffn'] * config['layer_num']
     total = attention_cost + ffn_cost
-    removed = (1 - ratio) * total / 6
-    if attention_cost - removed <= 0 or ffn_cost - 5 * removed <= 0:
-        raise RuntimeError('Original lambda5 budget infeasible')
+    removed = (1 - ratio) * total / (1 + allocation)
+    if attention_cost - removed <= 0 or ffn_cost - allocation * removed <= 0:
+        raise RuntimeError(f'Lambda {allocation} budget infeasible')
     head_threshold, heads = calculate_retained_head(
         seq_len, config, attention_cost - removed, head_trees, attention)
     neuron_threshold, ffn = calculate_retained_neuron(
-        seq_len, config, ffn_cost - 5 * removed, neuron_trees, neurons)
+        seq_len, config, ffn_cost - allocation * removed, neuron_trees, neurons)
     actual = float((head_cost * heads.sum() + neuron_cost * ffn.sum()) / total)
     if actual > ratio + 1e-6:
         raise RuntimeError('Budget exceeded')
     return heads, ffn, {'target': ratio, 'actual': actual, 'flops_reference_tokens': seq_len,
+                        'attention_retained': float(head_cost * heads.sum() / attention_cost),
+                        'ffn_retained': float(neuron_cost * ffn.sum() / ffn_cost),
                         'head_threshold': head_threshold, 'neuron_threshold': neuron_threshold}
 
 
-def run_dual_cp(OUT):
-    results=[]
+def prepare_dual_cp(OUT):
     base=fresh(); config=extract_config('gpt2',base)
     calibration=data['train'].remove_columns('labels')
     indices=random.sample(range(len(calibration)), min(3000,len(calibration)))
@@ -175,6 +176,12 @@ def run_dual_cp(OUT):
     attention=[x[order] for x in attention];neurons=[x[order] for x in neurons]
     _,ht=derive_head_tree(config,attention);_,nt=derive_neuron_tree(config,neurons)
     del base;gc.collect();torch.cuda.empty_cache()
+    return config, ht, nt, attention, neurons
+
+
+def run_dual_cp(OUT):
+    results=[]
+    config, ht, nt, attention, neurons = prepare_dual_cp(OUT)
     for ratio in OPTIONS['ratios']:
         print(f'START dual_cp FLOPs={ratio:.1f}', flush=True)
         directory=OUT/f'flops_{ratio:.1f}';directory.mkdir(exist_ok=True)
@@ -190,6 +197,55 @@ def run_dual_cp(OUT):
         results.append(result);save(OUT/'results.json',results)
         print(f'DONE dual_cp FLOPs={ratio:.1f}: '+json.dumps(result),flush=True)
         del model,arch;gc.collect();torch.cuda.empty_cache()
+
+
+def run_lambda_ablation(directory):
+    from uvw_scoring import load_grouped_test, scored_rows, summarize, summarize_groups
+
+    seed = OPTIONS['seed']
+    ratio = OPTIONS['ratios'][0]
+    set_seed(seed)
+    print('START shared Dual-CP calibration', flush=True)
+    config, ht, nt, attention, neurons = prepare_dual_cp(directory)
+    results, masks = {}, {}
+    for allocation in (3, 5, 7):
+        heads, ffn, budget = select_dual_cp_masks(config, ratio, ht, nt, attention, neurons, allocation)
+        masks[allocation] = (heads, ffn)
+        results[allocation] = {'lambda': allocation, **budget}
+        run_dir = directory/f'lambda_{allocation}'
+        run_dir.mkdir(exist_ok=True)
+        torch.save({'heads': heads, 'neurons': ffn}, run_dir/'masks.pt')
+        save(directory/'results.json', results)
+        print(f'DONE mask lambda={allocation}: {budget}', flush=True)
+    del ht, nt, attention, neurons
+
+    blocks, article_indices, articles = load_grouped_test(tokenizer, seed, manifest['dataset_subset']['splits']['test'])
+    if blocks != list(data['test']['input_ids']):
+        raise ValueError('Grouped test tokens differ from the standard test split')
+    for allocation, (heads, ffn) in masks.items():
+        print(f'START finetune lambda={allocation}', flush=True)
+        set_seed(seed)
+        model = fresh()
+        Architecture(model, extract_key('gpt2_lm'), config).prune(heads, ffn)
+        model.cuda()
+        result = results[allocation]
+        run_dir = directory/f'lambda_{allocation}'
+        result['validation_before_finetune'] = evaluate(model, data['valid'])
+        save(directory/'results.json', results)
+        result['after_finetune'] = train(model, run_dir)
+        save(directory/'results.json', results)
+        rows = scored_rows(model, None, blocks, article_indices, articles)
+        grouped_total = summarize(rows)
+        original_total = result['after_finetune']['test']
+        if (grouped_total['predicted_tokens'] != original_total['predicted_tokens'] or
+                not math.isclose(grouped_total['loss'], original_total['loss'], abs_tol=0.002)):
+            raise ValueError(f'Lambda {allocation}: grouped and standard test scores differ')
+        result['test_groups'] = summarize_groups(rows)
+        save(run_dir/'per_article.json', rows)
+        save(directory/'results.json', results)
+        print(f'DONE finetune lambda={allocation}: {json.dumps(result, ensure_ascii=False)}', flush=True)
+        del model
+        torch.cuda.empty_cache()
 
 
 def run_context_ablation(directory):
@@ -355,3 +411,5 @@ if stage in ('dual_cp', 'all'):
     run_dual_cp(stage_directory('dual_cp'))
 if stage == 'context_ablation':
     run_context_ablation(stage_directory(stage))
+if stage == 'lambda_ablation':
+    run_lambda_ablation(stage_directory(stage))

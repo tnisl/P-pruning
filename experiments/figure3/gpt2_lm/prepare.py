@@ -4,16 +4,17 @@ from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument('--username',required=True)
 p.add_argument('--dataset',choices=['wikitext2','ptb','uvw'],required=True)
-p.add_argument('--stage',choices=['baseline','dual_cp','postprune','all','context_ablation'],required=True)
+p.add_argument('--stage',choices=['baseline','dual_cp','postprune','all','context_ablation','lambda_ablation'],required=True)
 p.add_argument('--method',choices=['kcm','mask_tuning','both'])
 p.add_argument('--seed',type=int,default=2024)
 p.add_argument('--micro-batch',type=int,default=2)
 p.add_argument('--ratios',type=float,nargs='+')
 a=p.parse_args()
 a.method = a.method or ('both' if a.stage == 'all' else 'mask_tuning')
-a.ratios = a.ratios or ([.6] if a.stage == 'context_ablation' else [.9,.8,.7,.6,.5])
-if a.stage == 'context_ablation' and (a.dataset != 'uvw' or a.ratios != [.6]):
-    p.error('context_ablation requires UVW and a single 0.6 FLOPs target')
+ablation = a.stage in ('context_ablation', 'lambda_ablation')
+a.ratios = a.ratios or ([.6] if ablation else [.9,.8,.7,.6,.5])
+if ablation and (a.dataset != 'uvw' or a.ratios != [.6]):
+    p.error(f'{a.stage} requires UVW and a single 0.6 FLOPs target')
 if a.micro_batch<1 or 32%a.micro_batch:p.error('micro-batch must divide effective batch 32')
 if any(r not in [.9,.8,.7,.6,.5] for r in a.ratios):p.error('Figure3 ratios are .9,.8,.7,.6,.5')
 folder=Path(__file__).resolve().parent
@@ -23,7 +24,7 @@ with zipfile.ZipFile(buffer,'w',zipfile.ZIP_DEFLATED) as z:
     for f in source.rglob('*'):
         if f.is_file() and '__pycache__' not in f.parts and f.suffix in ['.py','.md']:
             z.write(f,'source/'+f.relative_to(source).as_posix())
-    for name in ('gpt2_masks.py', 'uvw.py', 'context_ablation.py'):
+    for name in ('gpt2_masks.py', 'uvw.py', 'context_ablation.py', 'uvw_scoring.py'):
         z.write(folder/name, 'app/'+name)
 payload=buffer.getvalue()
 options=vars(a).copy();options.pop('username')
