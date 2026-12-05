@@ -91,6 +91,8 @@ Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số t�
 
 ## Thực nghiệm limitations
 
+Thiết lập mở rộng limitation 2 cho encoder tiếng Việt dùng PhoBERT-large và ViBidLQA extractive QA. [Mã nguồn và hướng dẫn chạy](experiments/limitations/phobert_vibidlqa/README.md)
+
 Hai thực nghiệm mở rộng dùng **GPT-2 và UVW-2026**, với Dual-CP ở mục tiêu giữ 60% FLOPs, `λ = 5` và fine-tune 10 epoch với seed `2024`. Fine-tuning và đánh giá dùng block 512 token. FLOPs được tính cho attention và FFN tại cùng độ dài tham chiếu 512 token. [Limitations trong bài báo, §6](https://aclanthology.org/2024.lrec-main.1162.pdf#page=9) · [Mã nguồn và hướng dẫn chạy](experiments/figure3/gpt2_lm/README.md)
 
 ### Limitation 2 — Độ dài context calibration
