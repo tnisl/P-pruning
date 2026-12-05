@@ -9,5 +9,6 @@
 | Figure 5 trên MRPC và STS-B | [Runner Python](figure5/run_figure5.py), [notebook](figure5/figure5_mrpc_stsb.ipynb) | [Báo cáo theo phiên](figure5/RESULTS.md) |
 | PhoBERT-base-v2 trên VlogQA | — | [Bảng EM/F1](vlogqa/RESULTS.md) |
 | Limitations 2 và 3 trên GPT-2/UVW, cùng ablation λ | [Hướng dẫn chạy](figure3/uvw/README.md) | [Kết quả mở rộng](figure3/uvw/RESULTS.md#thực-nghiệm-mở-rộng) |
+| Limitation 1 trên PhoBERT-base/large và ViBidLQA | [Runner và hướng dẫn](limitations/phobert_vibidlqa_profile/README.md) | [Số liệu từng lượt](limitations/phobert_vibidlqa_profile/results/) |
 | Limitation 2 trên PhoBERT-large/ViBidLQA | [Runner và hướng dẫn](limitations/phobert_vibidlqa/README.md) | [EM/F1 và kết quả phân cụm](limitations/phobert_vibidlqa/RESULTS.md) |
 | Limitation 3 trên PhoBERT-base/ViBidLQA và dense | [Các chiến lược lấy mẫu và launcher 2 GPU](limitations/phobert_vibidlqa_sampling/README.md) | [EM/F1, manifest và runtime](limitations/phobert_vibidlqa_sampling/RESULTS.md) |

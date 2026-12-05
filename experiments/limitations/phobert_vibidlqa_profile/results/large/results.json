@@ -1,0 +1,58 @@
+{
+  "trials": [
+    {
+      "seconds": {
+        "activation_collection": 8.856729943999994,
+        "head_linkage": 0.015264711000099851,
+        "ffn_similarity": 2.411768142000085,
+        "ffn_linkage": 21.472150389000035,
+        "threshold_and_mask": 12.551864267999974,
+        "pruning_total": 126.82517001000002,
+        "head_similarity_and_dimension_mapping": 81.39274684399987
+      },
+      "actual_flops": 0.59830078125,
+      "peak_vram_allocated_mib": 1566.416015625,
+      "peak_vram_reserved_mib": 1616.0,
+      "process_peak_rss_mib": 3364.2421875
+    },
+    {
+      "seconds": {
+        "activation_collection": 9.218714164999994,
+        "head_linkage": 0.010585570999921856,
+        "ffn_similarity": 2.390645451999717,
+        "ffn_linkage": 21.521121397000343,
+        "threshold_and_mask": 12.417316619999951,
+        "pruning_total": 126.74861636800006,
+        "head_similarity_and_dimension_mapping": 81.06176002900014
+      },
+      "actual_flops": 0.59830078125,
+      "peak_vram_allocated_mib": 1566.416015625,
+      "peak_vram_reserved_mib": 1616.0,
+      "process_peak_rss_mib": 3365.4921875
+    },
+    {
+      "seconds": {
+        "activation_collection": 9.497740540999985,
+        "head_linkage": 0.010392923999802406,
+        "ffn_similarity": 2.335617841000044,
+        "ffn_linkage": 21.77264924200017,
+        "threshold_and_mask": 12.411755714000037,
+        "pruning_total": 127.32003698200003,
+        "head_similarity_and_dimension_mapping": 81.16541444000018
+      },
+      "actual_flops": 0.59830078125,
+      "peak_vram_allocated_mib": 1566.416015625,
+      "peak_vram_reserved_mib": 1616.0,
+      "process_peak_rss_mib": 3365.49609375
+    }
+  ],
+  "median_seconds": {
+    "activation_collection": 9.218714164999994,
+    "head_linkage": 0.010585570999921856,
+    "ffn_similarity": 2.390645451999717,
+    "ffn_linkage": 21.521121397000343,
+    "threshold_and_mask": 12.417316619999951,
+    "pruning_total": 126.82517001000002,
+    "head_similarity_and_dimension_mapping": 81.16541444000018
+  }
+}

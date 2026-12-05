@@ -1,6 +1,7 @@
 """Run the PhoBERT-large Dual-CP context and calibration count ablation."""
 import argparse
 from collections import Counter
+from contextlib import nullcontext
 import gc
 import hashlib
 import json
@@ -77,17 +78,29 @@ def median_similarity(distances):
     return float(np.median(1 - distances[rows, cols].numpy()))
 
 
-def make_recipe(config, heads, neurons, count):
+def make_recipe(config, heads, neurons, count, *, phase=None, report_similarity=True):
+    if phase is None:
+        def phase(_):
+            return nullcontext()
+
+    def distance_tree(distance, name='head_linkage'):
+        with phase(name):
+            return _distance_tree(distance)
+
     head_inputs = [x[:count] for x in heads]
     ffn_inputs = [x[:count] for x in neurons]
-    head_distances, head_trees = derive_head_tree(config, head_inputs)
-    head_medians = [median_similarity(x) for x in head_distances]
+    with phase('head_similarity_and_linkage'):
+        head_distances, head_trees = derive_head_tree(config, head_inputs, distance_tree=distance_tree)
+    head_medians = [median_similarity(x) for x in head_distances] if report_similarity else []
     ffn_trees, ffn_medians = [], []
     for activations in ffn_inputs:
         # The normalized matrix product computes the same pairwise absolute cosines.
-        columns = F.normalize(activations.float(), dim=0, eps=1e-8)
-        distance, tree = _distance_tree(1 - (columns.T @ columns).abs())
-        ffn_medians.append(median_similarity(distance))
+        with phase('ffn_similarity'):
+            columns = F.normalize(activations.float(), dim=0, eps=1e-8)
+            distance = 1 - (columns.T @ columns).abs()
+        distance, tree = distance_tree(distance, 'ffn_linkage')
+        if report_similarity:
+            ffn_medians.append(median_similarity(distance))
         ffn_trees.append(tree)
 
     head_cost = flops_per_head(256, config['d_emb'], config['head_size'])
@@ -95,8 +108,9 @@ def make_recipe(config, heads, neurons, count):
     full_head = head_cost * config['layer_num'] * config['head_num']
     full_ffn = ffn_cost * config['layer_num'] * config['d_ffn']
     removed_head = (1 - FLOPS) * (full_head + full_ffn) / (1 + LAMBDA)
-    head_cut, keep_heads = calculate_retained_head(256, config, full_head - removed_head, head_trees, head_inputs)
-    ffn_cut, keep_ffn = calculate_retained_neuron(256, config, full_ffn - LAMBDA * removed_head, ffn_trees, ffn_inputs)
+    with phase('threshold_and_mask'):
+        head_cut, keep_heads = calculate_retained_head(256, config, full_head - removed_head, head_trees, head_inputs)
+        ffn_cut, keep_ffn = calculate_retained_neuron(256, config, full_ffn - LAMBDA * removed_head, ffn_trees, ffn_inputs)
     actual = (head_cost * int(keep_heads.sum()) + ffn_cost * int(keep_ffn.sum())) / (full_head + full_ffn)
     return (keep_heads, keep_ffn), {'actual_flops': actual, 'head_threshold': head_cut, 'ffn_threshold': ffn_cut,
                                   'head_median_cosine_by_layer': head_medians,
@@ -171,8 +185,8 @@ def load_qa_data(model=MODEL, model_revision=MODEL_REV):
     return encoded, features, train, config, manifest
 
 
-def load_inputs(output):
-    encoded, features, _, config, manifest = load_qa_data()
+def load_inputs(output, model=MODEL, model_revision=MODEL_REV):
+    encoded, features, _, config, manifest = load_qa_data(model, model_revision)
     paired, anchors = calibration_pairs(encoded['train'], SEED)
     if any(not (0 <= target < len(ids) == len(positions)) or
            min(positions) < 0 or max(positions) >= config.max_position_embeddings

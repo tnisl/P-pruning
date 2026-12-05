@@ -27,7 +27,7 @@ def _budget_clusters(trees, width, per_module_cost, target):
             return threshold, clusters
     raise ValueError('No clustering threshold in [0, 1] satisfies the budget')
 
-def derive_head_tree(config, ATTN_O_input):
+def derive_head_tree(config, ATTN_O_input, *, distance_tree=_distance_tree):
     layer_num = config["layer_num"]
     head_num = config["head_num"]
     head_size = config["head_size"]
@@ -68,7 +68,7 @@ def derive_head_tree(config, ATTN_O_input):
                     mean_cos = sum(max_sim_list) / len(max_sim_list)
                     sim[head_idx1, head_idx2] = mean_cos
         dist = torch.ones(head_num, head_num) - sim
-        dist, tree = _distance_tree(dist)
+        dist, tree = distance_tree(dist)
         distance = distance + (dist, )
         trees = trees + (tree, )
     return distance, trees
