@@ -109,6 +109,8 @@ Context dài hơn đi kèm cosine thấp hơn và Dev PPL cao hơn ngay sau prun
 
 ### Limitation 3 — Cách lấy mẫu calibration
 
+#### GPT-2 trên UVW-2026
+
 Ba chiến lược chọn 200 token từ cùng pool 3.000 block train dài 512 token. Hai mẫu phân tầng giữ cùng vị trí trong block với mẫu ngẫu nhiên. Số token theo nhóm được ghi theo thứ tự **Người / Đơn vị phân loại / Còn lại**. Mọi cột PPL trong bảng đều đo sau fine-tune. [Kaggle v1 cho ngẫu nhiên và phân tầng gần đều](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-calibration-ablation/output?scriptVersionId=378257592) · [Kaggle v3 cho phân tầng nhẹ](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-calibration-light/output?scriptVersionId=378399257)
 
 | Lấy mẫu calibration | Số token theo nhóm | FLOPs giữ lại | Dev PPL | Test PPL | Người | Đơn vị phân loại | Còn lại |
@@ -119,12 +121,26 @@ Ba chiến lược chọn 200 token từ cùng pool 3.000 block train dài 512 t
 
 Phân tầng nhẹ giảm Test PPL toàn tập **0,0152 (0,27%)** so với lấy mẫu ngẫu nhiên và giảm PPL ở cả ba nhóm. Phân tầng gần đều làm Test PPL toàn tập tăng **0,0167 (0,29%)**. Chỉ seed `2024` được fine-tune để so PPL. Seed `2025` và `2026` chỉ dùng để so độ ổn định của mask.
 
-Có thể tạo lại hai bảng từ ba file `results.json` tải từ các phiên Kaggle theo thứ tự context, calibration và phân tầng nhẹ. [Script tạo bảng](experiments/figure3/gpt2_lm/report_uvw_limitations.py)
+Có thể tạo lại hai bảng GPT-2 trên UVW từ ba file `results.json` theo thứ tự context, calibration và phân tầng nhẹ. [Script tạo bảng](experiments/figure3/gpt2_lm/report_uvw_limitations.py)
 
 ```bash
 python experiments/figure3/gpt2_lm/report_uvw_limitations.py \
   /path/to/context/results.json /path/to/calibration/results.json /path/to/light/results.json
 ```
+
+#### PhoBERT-base trên ViBidLQA
+
+So sánh lấy mẫu ngẫu nhiên và phân tầng nhẹ ở mức 200 và 400 token calibration. Mỗi context train đóng góp một token đích. Phân tầng theo số cửa sổ cần để đọc hết đoạn văn, gồm một, hai hoặc ít nhất ba cửa sổ. Tất cả điểm EM/F1 được đo sau fine-tune với cùng split và seed `2024`. Các điểm in đậm là điểm cao nhất trong từng cột. [Báo cáo và kết quả theo nhóm](experiments/limitations/phobert_vibidlqa_sampling/RESULTS.md)
+
+| Cấu hình | Token calibration | FLOPs giữ lại | Dev EM / F1 | Test EM / F1 |
+|---|---:|---:|---:|---:|
+| Dense | — | 100% | **44,32 / 77,25** | **31,10 / 66,28** |
+| Ngẫu nhiên | 200 | 59,73% | 18,74 / 51,94 | 2,60 / 28,17 |
+| Phân tầng nhẹ | 200 | 59,44% | 31,17 / 63,31 | 15,90 / 47,71 |
+| Ngẫu nhiên | 400 | 59,70% | 15,86 / 47,81 | 1,80 / 24,21 |
+| Phân tầng nhẹ | 400 | 59,69% | 20,18 / 51,67 | 6,10 / 31,21 |
+
+Phân tầng nhẹ tăng Test F1 **19,54 điểm** ở mức 200 token và **7,00 điểm** ở mức 400 token so với lấy mẫu ngẫu nhiên. Trong các cấu hình pruning, phân tầng nhẹ với 200 token có Test F1 cao nhất (**47,71**), thấp hơn dense **18,57 điểm**. [Kaggle cho các cấu hình lấy mẫu](https://www.kaggle.com/code/lctrnnguynkhi/p-pruning-phobert-base-vibidlqa-sampling/output?scriptVersionId=378557738) · [Kaggle cho đối chứng dense](https://www.kaggle.com/code/lctrnnguynkhi/p-pruning-phobert-base-vibidlqa-dense/output?scriptVersionId=378574524)
 
 ## Chạy pruning và fine-tuning thủ công
 
