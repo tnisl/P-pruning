@@ -115,7 +115,7 @@ Ba chiến lược chọn 200 token từ cùng pool 3.000 block train dài 512 t
 | :-- | --: | --: | --: | --: | --: | --: | --: |
 | Ngẫu nhiên | 34/20/146 | 59,974% | 5,3050 | 5,7263 | 5,8655 | 3,6272 | 6,0155 |
 | Phân tầng gần đều | 67/67/66 | 59,977% | 5,3049 | 5,7430 | 5,8596 | 3,6302 | 6,0426 |
-| Phân tầng nhẹ | 46/33/121 | 59,987% | 5,2881 | 5,7111 | 5,8397 | 3,6053 | 6,0056 |
+| Phân tầng nhẹ | 46/33/121 | 59,987% | **5,2881** | **5,7111** | **5,8397** | **3,6053** | **6,0056** |
 
 Phân tầng nhẹ giảm Test PPL toàn tập **0,0152 (0,27%)** so với lấy mẫu ngẫu nhiên và giảm PPL ở cả ba nhóm. Phân tầng gần đều làm Test PPL toàn tập tăng **0,0167 (0,29%)**. Chỉ seed `2024` được fine-tune để so PPL. Seed `2025` và `2026` chỉ dùng để so độ ổn định của mask.
 
