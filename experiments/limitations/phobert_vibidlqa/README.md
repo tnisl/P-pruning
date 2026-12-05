@@ -6,6 +6,8 @@ Các cấu hình giữ mục tiêu 60% FLOPs attention + FFN tại độ dài th
 
 Runner dùng revision cố định của bản preview công khai ViBidLQA và PhoBERT-large. PyVi tách từ trước khi dùng tokenizer của PhoBERT. Runner dùng cùng cửa sổ 256 cho mọi cấu hình khi fine-tune và đánh giá. Với mỗi câu hỏi train, runner lấy cửa sổ đầu tiên chứa đáp án đầy đủ. Khi đánh giá, runner chấm trên toàn split, chọn span có tổng start/end logits cao nhất qua các cửa sổ và báo exact match và F1 theo từ, sau khi đổi chữ thường và chuẩn hóa dấu câu. Manifest ghi số mẫu khớp đáp án, số mẫu có ít nhất một cửa sổ chứa đáp án đầy đủ và số context trùng giữa train/test. [ViBidLQA công khai](https://huggingface.co/datasets/preview/ViBidLQA) · [PhoBERT-large](https://huggingface.co/vinai/phobert-large)
 
+Runner dùng `PhobertTokenizer` với `vocab.txt` và `bpe.codes` của checkpoint. Runner ánh xạ span đáp án qua các mảnh BPE và kiểm tra giới hạn ID của bảng embedding trước khi chạy GPU.
+
 Từ thư mục gốc repo, dùng môi trường GPU với PyTorch 2.6 trở lên và Python có binary wheel cho các gói sau.
 
 ```bash

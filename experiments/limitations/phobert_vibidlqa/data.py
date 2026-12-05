@@ -38,20 +38,40 @@ def split_training(rows, seed):
 
 @lru_cache(maxsize=None)
 def segment(text):
-    return ViTokenizer.tokenize(text)
+    return unicodedata.normalize('NFC', ' '.join(ViTokenizer.tokenize(text).split()))
+
+
+def encode_context(text, tokenizer):
+    # The checkpoint's PhoBERT tokenizer applies BPE to each whitespace-delimited word.
+    # Track the source span as the BPE pieces advance through that word.
+    tokens, offsets = [], []
+    for word in re.finditer(r'\S+', text):
+        start = word.start()
+        pieces = tokenizer.bpe(word.group()).split(' ')
+        for index, piece in enumerate(pieces):
+            surface = piece.removesuffix('@@') if index < len(pieces) - 1 else piece
+            stop = start + len(surface)
+            if text[start:stop] != surface:
+                raise ValueError(f'PhoBERT BPE offset mismatch for {word.group()!r}')
+            tokens.append(piece)
+            offsets.append((start, stop))
+            start = stop
+        if start != word.end():
+            raise ValueError(f'Incomplete PhoBERT BPE offsets for {word.group()!r}')
+    return tokenizer.convert_tokens_to_ids(tokens), offsets
 
 
 def encode_rows(rows, tokenizer):
     @lru_cache(maxsize=None)
     def context_features(text):
-        segmented = unicodedata.normalize('NFC', segment(text))
-        encoded = tokenizer.encode(segmented, add_special_tokens=False)
+        segmented = segment(text)
+        ids, offsets = encode_context(segmented, tokenizer)
         char_positions = [i for i, char in enumerate(segmented) if not char.isspace() and char != '_']
-        return segmented, encoded, char_positions, compact(segmented).lower()
+        return segmented, ids, offsets, char_positions, compact(segmented).lower()
 
     result = []
     for row in rows:
-        segmented, encoded, chars, haystack = context_features(row['context'])
+        segmented, ids, offsets, chars, haystack = context_features(row['context'])
         answer = row['extractive_answer']
         # Labels are aligned in the same segmented string used by the tokenizer.
         answer_match = compact(unicodedata.normalize('NFC', segment(answer))).lower()
@@ -62,11 +82,11 @@ def encode_rows(rows, tokenizer):
                 if ((start and segmented[start - 1].isalnum() and segmented[start].isalnum()) or
                         (stop < len(segmented) and segmented[stop - 1].isalnum() and segmented[stop].isalnum())):
                     continue
-                overlaps = [i for i, (left, right) in enumerate(encoded.offsets) if right > start and left < stop]
+                overlaps = [i for i, (left, right) in enumerate(offsets) if right > start and left < stop]
                 if overlaps:
                     spans.append((overlaps[0], overlaps[-1]))
-        result.append({'question': tokenizer.encode(segment(row['question']), add_special_tokens=False).ids[:MAX_QUESTION],
-                       'context': encoded.ids, 'offsets': encoded.offsets, 'text': segmented,
+        question_tokens = encode_context(segment(row['question']), tokenizer)[0][:MAX_QUESTION]
+        result.append({'question': question_tokens, 'context': ids, 'offsets': offsets, 'text': segmented,
                        'answer': answer, 'spans': spans})
     return result
 

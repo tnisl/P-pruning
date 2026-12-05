@@ -11,10 +11,12 @@ import unicodedata
 from datasets import Dataset
 from huggingface_hub import hf_hub_download
 import numpy as np
-from tokenizers import Tokenizer
 import torch
 from torch.nn import functional as F
-from transformers import AutoModelForQuestionAnswering, Trainer, TrainingArguments, default_data_collator, set_seed
+from transformers import (
+    AutoConfig, AutoModelForQuestionAnswering, PhobertTokenizer, Trainer, TrainingArguments,
+    default_data_collator, set_seed,
+)
 
 from data import COUNTS, LENGTHS, calibration_pairs, compact, encode_rows, make_features, read_rows, split_training
 
@@ -133,8 +135,12 @@ def score(starts, ends, rows, references):
 def load_inputs(output):
     paths = {split: Path(hf_hub_download(DATASET, f'ViBiDLQA_{split}.csv', repo_type='dataset', revision=DATA_REV))
              for split in ('train', 'test')}
-    tokenizer = Tokenizer.from_file(hf_hub_download(MODEL, 'tokenizer.json', revision=MODEL_REV))
-    assert [tokenizer.token_to_id(token) for token in ('<s>', '<pad>', '</s>')] == [0, 1, 2]
+    tokenizer = PhobertTokenizer.from_pretrained(MODEL, revision=MODEL_REV)
+    config = AutoConfig.from_pretrained(MODEL, revision=MODEL_REV)
+    vocab = tokenizer.get_vocab().values()
+    if (min(vocab) < 0 or max(vocab) >= config.vocab_size or
+            (tokenizer.bos_token_id, tokenizer.pad_token_id, tokenizer.eos_token_id) != (0, 1, 2)):
+        raise ValueError('PhoBERT tokenizer IDs do not fit the model embeddings')
     raw_train, raw_test = (read_rows(paths[key]) for key in ('train', 'test'))
     assert (len(raw_train), len(raw_test)) == (5298, 1000)
     train, dev = split_training(raw_train, SEED)
@@ -142,6 +148,10 @@ def load_inputs(output):
                (('train', train), ('dev', dev), ('test', raw_test))}
     features = {name: make_features(rows, train=name == 'train') for name, rows in encoded.items()}
     paired, anchors = calibration_pairs(encoded['train'], SEED)
+    if any(not (0 <= target < len(ids) == len(positions)) or
+           min(positions) < 0 or max(positions) >= config.max_position_embeddings
+           for windows in paired.values() for ids, positions, target in windows):
+        raise ValueError('Calibration positions do not fit the inputs or the PhoBERT position embeddings')
     coverage = {name: {'examples': len(rows), 'matched_answers': sum(bool(row['spans']) for row in rows),
                        'covered_answers': features[name][2], 'features': len(features[name][0])}
                 for name, rows in encoded.items()}
@@ -150,6 +160,7 @@ def load_inputs(output):
                 'dataset_sha256': {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in paths.items()},
                 'target_flops': FLOPS, 'flops_reference_tokens': 256, 'lambda': LAMBDA, 'seed': SEED,
                 'split_coverage': coverage, 'train_test_shared_contexts': len(overlap),
+                'tokenizer': type(tokenizer).__name__, 'tokenizer_max_id': max(vocab),
                 'torch': torch.__version__}
     save(output/'manifest.json', manifest)
     save(output/'calibration_anchors.json', anchors)
