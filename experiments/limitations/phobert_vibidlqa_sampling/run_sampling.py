@@ -20,6 +20,11 @@ MODEL_REV = '01daacda68afe13d83023d16ec647239e344a1e6'
 def run(output, strategy, audit_only):
     output.mkdir(parents=True, exist_ok=True)
     rows, features, raw_train, config, manifest = load_qa_data(MODEL, MODEL_REV)
+    if strategy == 'dense':
+        save(output/'manifest.json', {**manifest, 'strategy': strategy, 'target_flops': 1.0})
+        if not audit_only:
+            run_dense(output, rows, features)
+        return
     selected, counts = sample(raw_train, rows['train'], strategy, SEED)
     for ids, positions, target, _ in selected:
         if not (0 <= target < len(ids) == len(positions) <= 256 and
@@ -86,9 +91,30 @@ def run(output, strategy, audit_only):
                                     'peak_process_ram_mib': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024})
 
 
+def run_dense(output, rows, features):
+    if torch.cuda.device_count() != 1:
+        raise RuntimeError('Expected one GPU visible to this process. Set CUDA_VISIBLE_DEVICES.')
+    torch.set_num_threads(2)
+    set_seed(SEED)
+    torch.cuda.reset_peak_memory_stats()
+    start = perf_counter()
+    datasets = {name: Dataset.from_list(entry[0]) for name, entry in features.items()}
+    groups = [group(row) for row in rows['test']]
+    print(f'Fine-tuning dense PhoBERT-base on {torch.cuda.get_device_name(0)}', flush=True)
+    metrics = finetune(fresh(MODEL, MODEL_REV), None, datasets, rows, features, output/'dense', groups=groups)
+    metrics.update(actual_flops=1.0,
+                   peak_vram_reserved_mib=torch.cuda.max_memory_reserved() / (1024**2),
+                   peak_vram_allocated_mib=torch.cuda.max_memory_allocated() / (1024**2))
+    save(output/'results.json', {'dense': metrics})
+    save(output/'runtime.json', {'elapsed_seconds': perf_counter() - start,
+                                'peak_vram_reserved_mib': metrics['peak_vram_reserved_mib'],
+                                'peak_process_ram_mib': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024})
+    print(f'dense test: {metrics["test"]}', flush=True)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--strategy', required=True, choices=STRATEGIES)
+    parser.add_argument('--strategy', required=True, choices=(*STRATEGIES, 'dense'))
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--audit-only', action='store_true')
     args = parser.parse_args()

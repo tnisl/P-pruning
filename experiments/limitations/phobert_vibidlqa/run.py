@@ -188,7 +188,8 @@ def fresh(model=MODEL, model_revision=MODEL_REV):
 
 
 def finetune(model, masks, datasets, rows, features, directory, groups=None):
-    architecture(model).prune(*masks)
+    if masks is not None:
+        architecture(model).prune(*masks)
     args = TrainingArguments(
         output_dir=str(directory), learning_rate=2e-5, num_train_epochs=3,
         per_device_train_batch_size=8, gradient_accumulation_steps=4,
