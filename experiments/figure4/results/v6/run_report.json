@@ -1,0 +1,123 @@
+{
+  "status": "complete",
+  "figure": 4,
+  "task": "mnli",
+  "mode": "full",
+  "model": "bert-base-uncased",
+  "seed": 3407,
+  "configs": [
+    "ours_0.2",
+    "kcm_0.2",
+    "mask_tuning_0.2"
+  ],
+  "device": "Tesla T4",
+  "checkpoint_argument": null,
+  "relative_flops_target": 0.2,
+  "relative_flops_targets": {
+    "ours_0.2": 0.2,
+    "kcm_0.2": 0.2,
+    "mask_tuning_0.2": 0.2
+  },
+  "relative_flops_target_note": "Per-config targets are authoritative; the scalar is null when selected pruned configs use mixed targets.",
+  "time_unit": "seconds",
+  "timing_definitions": {
+    "ours_pruning": "Measured in patched mask.py after model/tokenizer/dataset/dataloader setup, covering activation collection, clustering, mask selection, and mask writes.",
+    "fine_tuning": "Measured around trainer.train(); model/data setup is reported separately as fine_tune_setup_wall_seconds.",
+    "post_pruning": "Uses pruning_seconds returned by post_pruning API, which excludes model/data/import setup and stops before validation."
+  },
+  "low_flops_adjustment": "For Ours ratios where lambda=5 requests more FFN pruning than available, retain at least one FFN neuron and one head per layer, then transfer the infeasible FFN pruning remainder to attention while preserving the requested total FLOPs budget.",
+  "configuration": {
+    "epochs": 3,
+    "train_batch_size": 32,
+    "eval_batch_size": 32,
+    "learning_rate": 2e-05,
+    "max_train_samples": null,
+    "max_eval_samples": null,
+    "ours_calibration_examples": 3000,
+    "post_calibration_examples": {
+      "kcm": 2000,
+      "mask_tuning": 2048
+    },
+    "sampled_tokens": 200,
+    "lambda": 5,
+    "threshold_step": 0.001
+  },
+  "dense_checkpoint": "/kaggle/working/figure4_mnli/full/seed_3407/full/bert-base-uncased/seed_3407/Tesla-T4/ep3_b32_trainall_evalall/internal_dense/bert",
+  "post_checkpoint": "/kaggle/working/figure4_mnli/full/seed_3407/full/bert-base-uncased/seed_3407/Tesla-T4/ep3_b32_trainall_evalall/internal_dense/bert",
+  "dense_checkpoint_source": "trained once and exported",
+  "post_pruning_timing_note": "The dense MNLI fine-tuning prerequisite is included once in each post method total when trained by this run. With --checkpoint, its prior training time is external and excluded from post-method total_seconds.",
+  "runs": [
+    {
+      "config": "ours_0.2",
+      "accuracy": 0.7376464595007641,
+      "relative_flops_actual": 0.1979275382590389,
+      "pruning_seconds": 169.3292891630008,
+      "fine_tuning_seconds": 4419.098986035,
+      "fine_tune_setup_wall_seconds": 30.862553743998433,
+      "trainer_train_runtime_seconds": 4418.6959,
+      "total_seconds": 4588.428275198001,
+      "checkpoint": null,
+      "timing_basis": "time around trainer.train(); preprocessing/model load reported separately",
+      "relative_flops_target": 0.2,
+      "pruning_setup_wall_seconds": 184.67727230899982,
+      "speedup_vs_dense": 3.2749430910296966,
+      "fine_tuning_speedup_vs_dense": 3.4004310666115467
+    },
+    {
+      "pruning_seconds": 31.498983826000767,
+      "accuracy": 0.31818644931227713,
+      "relative_flops_target": 0.2,
+      "heads_kept": 28,
+      "neurons_kept": 7477,
+      "relative_flops_actual": 0.19998559420612122,
+      "calibration_examples": 2000,
+      "kcm_attention_extension": true,
+      "kwon_source_commit": "806ac5a6ff53b4978e5330d45a3de692493e4d0b",
+      "mask_solver": "scipy_lsmr",
+      "evaluation_backend": "BERT with tuned head and neuron masks",
+      "protocol": "Low-FLOPs extension of KCM: unlabeled mean absolute attention head activation ranking; Nova et al. FFN R2D2 and Kwon output reconstruction",
+      "config": "kcm_0.2",
+      "fine_tuning_seconds": 15026.841478545,
+      "total_seconds": 15058.340462371001,
+      "post_wall_seconds": 97.91011759699904,
+      "checkpoint_source": "trained once by this run",
+      "timing_note": "Includes shared dense fine-tuning prerequisite once",
+      "speedup_vs_dense": 0.9979082035032537,
+      "fine_tuning_speedup_vs_dense": 1.0
+    },
+    {
+      "pruning_seconds": 35.0876549329987,
+      "accuracy": 0.31818644931227713,
+      "relative_flops_target": 0.2,
+      "heads_kept": 55,
+      "neurons_kept": 3933,
+      "relative_flops_actual": 0.1999831284841399,
+      "calibration_examples": 2048,
+      "kcm_attention_extension": false,
+      "kwon_source_commit": "806ac5a6ff53b4978e5330d45a3de692493e4d0b",
+      "mask_solver": "scipy_lsmr",
+      "evaluation_backend": "BERT with tuned head and neuron masks",
+      "protocol": "Upstream Kwon Fisher mask search, rearrangement and output reconstruction",
+      "config": "mask_tuning_0.2",
+      "fine_tuning_seconds": 15026.841478545,
+      "total_seconds": 15061.929133478,
+      "post_wall_seconds": 99.07088855099937,
+      "checkpoint_source": "trained once by this run",
+      "timing_note": "Includes shared dense fine-tuning prerequisite once",
+      "speedup_vs_dense": 0.9976704408431315,
+      "fine_tuning_speedup_vs_dense": 1.0
+    }
+  ],
+  "dense_reference": {
+    "config": "bert",
+    "accuracy": 0.8455425369332654,
+    "relative_flops_actual": 1.0,
+    "pruning_seconds": 0.0,
+    "fine_tuning_seconds": 15026.841478545,
+    "fine_tune_setup_wall_seconds": 180.77762563599936,
+    "trainer_train_runtime_seconds": 15026.3673,
+    "total_seconds": 15026.841478545,
+    "checkpoint": "/kaggle/working/figure4_mnli/full/seed_3407/full/bert-base-uncased/seed_3407/Tesla-T4/ep3_b32_trainall_evalall/internal_dense/bert",
+    "timing_basis": "time around trainer.train(); preprocessing/model load reported separately"
+  }
+}

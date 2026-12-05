@@ -1,0 +1,31 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "/kaggle/working/P-pruning-figure4/experiments/figure4/run_figure4.py",
+    "--mode",
+    "full",
+    "--seed",
+    "3407",
+    "--output_dir",
+    "/kaggle/working/figure4_mnli/full/seed_3407",
+    "--configs",
+    "ours_0.2,kcm_0.2,mask_tuning_0.2"
+  ],
+  "seed": 3407,
+  "source_base_commit": "a8b12308d088514978400984188a84483687d64b",
+  "source_bundle_sha256": "9b2378f78e7191e9a7cbdd9c30af468776095b87473fcf8710d025cbe234a3ed",
+  "return_code": 0,
+  "elapsed_seconds": 20051.969671567,
+  "gpu": {
+    "name": "Tesla T4",
+    "peak_memory_mib": 4605
+  },
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "4.57.6",
+    "datasets": "4.4.0",
+    "accelerate": "1.11.0",
+    "evaluate": "0.4.6",
+    "scipy": "1.16.3"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "mode": "full",
+  "command": [
+    "/usr/bin/python3",
+    "experiments/figure5/run_figure5.py",
+    "--mode",
+    "full",
+    "--tasks",
+    "mrpc,stsb",
+    "--methods",
+    "kcm_p",
+    "--output_dir",
+    "experiments/figure5/results_kcm_scaled"
+  ],
+  "source_base_commit": "a8b12308d088514978400984188a84483687d64b",
+  "source_bundle_sha256": "9733283607aa27e6d767ae5431792ef73e0d6b9e08a32f61684701de17af2892",
+  "source_file_sha256": {
+    "finetune.py": "3225df0beb0191af401546dde1f3040f340a12fe1d1f5fd1a7e56a181680fc06",
+    "mask.py": "bcc07a4f49d3567ab90f9830bdbb5ad44770d5f4dbb972c325f5f6148f0a1e43",
+    "src/finetune/eval.py": "62a5c8b6594c8f1806007ce2ab5e1093e2141096a1fabab3858445e670a9b765",
+    "src/finetune/trainer.py": "e526fd978d13b52047ebc90b380f07a265331e666ee79a6e9f3de0820051864b",
+    "src/mask/cluster.py": "0135766def0ac9381019e9ab541a332b8a02954e64efd222211d81a30c154289",
+    "src/mask/collect.py": "a26dc37a613626363d6ee23e87f2c82eb211ef526b162d3d7da366ee7bf0febb",
+    "src/utils/data.py": "805c5c292bb22c964bd0afb18b3b86750c845f308dc0bdcba089e7f825184f02",
+    "src/utils/extract.py": "8e704017cad6723aba8c9f4a9051ee0c59ffc9d1cda5f160f0d3b677cfd43d78",
+    "src/utils/flops.py": "dc06e28d9c334fb20a976f82823b77575fb8752a064e47e8c796f00833180e23",
+    "src/utils/log.py": "cefb85d5fcfb399c5d3d06596335f52195ed4c5113aa48e34e69d78e4cd42d61",
+    "src/utils/submodule.py": "08961162c7bd8cfefaa1d341c1b96da009730d1d69f673c7c9405b79b788fe7a",
+    "src/utils/utils_qa.py": "7b35e4503f778154f9773da09bc4f402adf18fc31ee5d53283f4f77bdbe7494a",
+    "experiments/figure5/run_figure5.py": "ddeba511d470c2f4d537c556c72962ba127485ef30ad2cd42c3b222cb0fa0fee",
+    "experiments/figure5/compat.py": "eb8688e4683728412433c0dc9e252b7ee464e73bab7e2c51a2b5702f9d89f8d6",
+    "experiments/figure5/kcm_scaling.py": "905cf0678f812120955152187db32f1699b4ce51e8a5ba03fdd801f5c73355d8"
+  },
+  "python": "3.13.16",
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "4.57.6",
+    "datasets": "4.4.0",
+    "accelerate": "1.11.0",
+    "evaluate": "0.4.6",
+    "scipy": "1.16.3"
+  },
+  "gpu": "Tesla T4",
+  "cuda": "13.0",
+  "peak_gpu_memory_mib": 4341,
+  "elapsed_seconds": 2899.291905159,
+  "seed": 3407,
+  "hub_revision_at_start": {
+    "model": "86b5e0934494bd15c9632b12f734a8a67f723594",
+    "dataset": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c"
+  }
+}

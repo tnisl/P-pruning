@@ -1,0 +1,21 @@
+{
+  "source_commit": "2b484bfae45a1cf578f69d4f36d533bb04d3471a",
+  "seed": 3407,
+  "task": "mrpc",
+  "model": "bert-base-uncased",
+  "pruning_ratio": 0.6,
+  "relative_flops": 0.5945624626351215,
+  "heads_kept": 114,
+  "neurons_kept": 18159,
+  "mask_seconds": 279.120937567,
+  "finetune_seconds": 169.779060981,
+  "elapsed_seconds": 513.10348079,
+  "peak_gpu_memory_mib": 2261,
+  "patches": [
+    "src/utils/data.py: load_dataset(\"glue\", task_name, cache_dir=cache_dir) -> load_dataset(\"nyu-mll/glue\", task_name, cache_dir=cache_dir)",
+    "src/finetune/trainer.py: from datasets import load_metric -> from evaluate import load as load_metric",
+    "finetune.py: training_args.evaluation_strategy = \"epoch\" -> training_args.eval_strategy = \"epoch\"",
+    "finetune.py: import logging -> import torchvision.io as _tvio\n_tvio.VideoReader = getattr(_tvio, 'VideoReader', type('VideoReader', (), {}))\nimport logging",
+    "src/mask/collect.py: bounded uniform-token activation capture"
+  ]
+}

@@ -1,0 +1,9 @@
+task,method,relative_flops,relative_flops_actual,metric,metric_percent,metric_name,output_dir
+mrpc,kcm_p,0.7,0.6929814932411882,0.8186274509803921,81.86274509803921,eval_accuracy,/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/mrpc/kcm_p_scaled_0.7
+mrpc,kcm_p,0.6,0.5965010860247966,0.8088235294117647,80.88235294117648,eval_accuracy,/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/mrpc/kcm_p_scaled_0.6
+mrpc,kcm_p,0.5,0.49613336079383746,0.7769607843137255,77.69607843137256,eval_accuracy,/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/mrpc/kcm_p_scaled_0.5
+mrpc,kcm_p,0.4,0.394703030857788,0.7745098039215687,77.45098039215686,eval_accuracy,/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/mrpc/kcm_p_scaled_0.4
+stsb,kcm_p,0.7,0.6940685484189644,0.867309507021275,86.7309507021275,eval_spearmanr,/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/stsb/kcm_p_scaled_0.7
+stsb,kcm_p,0.6,0.594230321566903,0.86501347696905,86.501347696905,eval_spearmanr,/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/stsb/kcm_p_scaled_0.6
+stsb,kcm_p,0.5,0.49209976211363216,0.8550964416642625,85.50964416642624,eval_spearmanr,/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/stsb/kcm_p_scaled_0.5
+stsb,kcm_p,0.4,0.3959369281404988,0.845713113133011,84.5713113133011,eval_spearmanr,/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/stsb/kcm_p_scaled_0.4

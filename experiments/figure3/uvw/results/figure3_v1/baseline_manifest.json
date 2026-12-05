@@ -1,0 +1,53 @@
+{
+  "dataset": "uvw",
+  "stage": "baseline",
+  "method": "both",
+  "seed": 2024,
+  "micro_batch": 2,
+  "ratios": [
+    0.9,
+    0.8,
+    0.7,
+    0.6,
+    0.5
+  ],
+  "source_sha256": "eeb3f693414c08e34bd574309a851373b4479aa292f914dd0769727a55f268c0",
+  "model": "gpt2",
+  "epochs": 10,
+  "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+  "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+  "packages": {
+    "torch": "2.11.0+cu130",
+    "transformers": "4.57.3",
+    "tokenizers": "0.22.1",
+    "datasets": "4.4.1",
+    "accelerate": "1.11.0",
+    "huggingface-hub": "0.36.2"
+  },
+  "mask_tuning_status": "gpt2-v3: upstream search-only teacher, damped reconstruction, held-out train selection",
+  "kcm_status": "gpt2-v3: independent FFN-only KCM, held-out train selection",
+  "evaluation": "512-token nonoverlapping blocks, token-weighted causal NLL; no PPL clipping",
+  "dataset_subset": {
+    "dataset": "undertheseanlp/UVW-2026",
+    "revision": "a0a79294e4568137e25828bb3f2a4cde8546e1fb",
+    "seed": 2024,
+    "splits": {
+      "train": {
+        "articles": 2621,
+        "article_ids_sha256": "1f4a851791e3d9d9923d85faf888fa6a067071465d6625dfe6715b96a982c344",
+        "tokens": 2097152
+      },
+      "validation": {
+        "articles": 224,
+        "article_ids_sha256": "13f7397948bef92fe99f00eb2c5136e406376546b386a5db9262df1f22f4a228",
+        "tokens": 218112
+      },
+      "test": {
+        "articles": 251,
+        "article_ids_sha256": "3e33875d03daac465a4ac0cdbca6eefbbdfb67aa0add5773b41cb62cf55d0735",
+        "tokens": 245760
+      }
+    }
+  },
+  "task": "undertheseanlp/UVW-2026"
+}

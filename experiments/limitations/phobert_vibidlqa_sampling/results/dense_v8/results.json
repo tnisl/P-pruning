@@ -1,0 +1,37 @@
+{
+  "dense": {
+    "dev": {
+      "eval_loss": 1.8296136856079102,
+      "eval_exact_match": 44.32432432432432,
+      "eval_f1": 77.251420845471,
+      "eval_runtime": 3.1057,
+      "eval_samples_per_second": 198.02,
+      "eval_steps_per_second": 12.557,
+      "epoch": 3.0
+    },
+    "test": {
+      "exact_match": 31.1,
+      "f1": 66.28350070716127,
+      "groups": {
+        "1_window": {
+          "examples": 420,
+          "exact_match": 29.523809523809526,
+          "f1": 65.81310108926792
+        },
+        "2_windows": {
+          "examples": 134,
+          "exact_match": 24.62686567164179,
+          "f1": 64.75668238619367
+        },
+        "3_plus_windows": {
+          "examples": 446,
+          "exact_match": 34.52914798206278,
+          "f1": 67.18520809398832
+        }
+      }
+    },
+    "actual_flops": 1.0,
+    "peak_vram_reserved_mib": 3954.0,
+    "peak_vram_allocated_mib": 3659.2177734375
+  }
+}

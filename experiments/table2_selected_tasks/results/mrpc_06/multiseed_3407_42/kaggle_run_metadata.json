@@ -1,0 +1,9 @@
+{
+  "notebook_ref": "cymeu4l0t/p-pruning-mrpc-0-6-seeds-3407-and-42",
+  "version": 3,
+  "last_run_time": "2026-11-14T18:44:51.897670100Z",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:de153e6d303881930c51286216393d56f56b26458d0661350305a1e8144eea01",
+  "machine_shape": "NvidiaTeslaT4",
+  "is_private": true,
+  "source_commit": "2b484bfae45a1cf578f69d4f36d533bb04d3471a"
+}

@@ -1,0 +1,14 @@
+{
+  "seed": 3407,
+  "accuracy": 0.8651960784313726,
+  "f1": 0.9036777583187391,
+  "combined_score": 0.8844369183750558,
+  "relative_flops": 0.5945624626351215,
+  "heads_kept": 114,
+  "neurons_kept": 18159,
+  "mask_sha256": "e9501bb2610481bee9dddcfe89321cecd5ede70589f6039992d67e28624a55a3",
+  "mask_seconds": 273.31532865400004,
+  "finetune_seconds": 168.08969028399997,
+  "elapsed_seconds": 441.412455131,
+  "peak_gpu_memory_mib": 2261
+}

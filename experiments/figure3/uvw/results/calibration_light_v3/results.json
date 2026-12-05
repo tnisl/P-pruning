@@ -1,0 +1,102 @@
+{
+  "stratified_light_2024": {
+    "strategy": "stratified_light",
+    "calibration_seed": 2024,
+    "anchor_groups": {
+      "ng\u01b0\u1eddi": 46,
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": 33,
+      "c\u00f2n l\u1ea1i": 121
+    },
+    "lambda": 5,
+    "target": 0.6,
+    "actual": 0.5998697876930237,
+    "flops_reference_tokens": 512,
+    "attention_retained": 0.8333333134651184,
+    "ffn_retained": 0.4442274272441864,
+    "head_threshold": 0.399,
+    "neuron_threshold": 0.295,
+    "validation_before_finetune": {
+      "loss": 5.978547114721486,
+      "perplexity": 394.8662558265664,
+      "overflow": false,
+      "predicted_tokens": 217686
+    },
+    "after_finetune": {
+      "train_seconds": 5779.554354646,
+      "validation": {
+        "loss": 1.665457974157423,
+        "perplexity": 5.288094505907788,
+        "overflow": false,
+        "predicted_tokens": 217686
+      },
+      "test": {
+        "loss": 1.7424064263080556,
+        "perplexity": 5.7110701693483295,
+        "overflow": false,
+        "predicted_tokens": 245280
+      }
+    },
+    "test_groups": {
+      "ng\u01b0\u1eddi": {
+        "articles": 20,
+        "predicted_tokens": 56527,
+        "loss": 1.7646871902317858,
+        "perplexity": 5.839745342959642
+      },
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": {
+        "articles": 138,
+        "predicted_tokens": 21070,
+        "loss": 1.2824059666918037,
+        "perplexity": 3.60530353919559
+      },
+      "c\u00f2n l\u1ea1i": {
+        "articles": 93,
+        "predicted_tokens": 167683,
+        "loss": 1.792696238284304,
+        "perplexity": 6.005623247768529
+      }
+    }
+  },
+  "stratified_light_2025": {
+    "strategy": "stratified_light",
+    "calibration_seed": 2025,
+    "anchor_groups": {
+      "ng\u01b0\u1eddi": 46,
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": 33,
+      "c\u00f2n l\u1ea1i": 121
+    },
+    "lambda": 5,
+    "target": 0.6,
+    "actual": 0.5996256470680237,
+    "flops_reference_tokens": 512,
+    "attention_retained": 0.8333333134651184,
+    "ffn_retained": 0.4438205361366272,
+    "head_threshold": 0.40800000000000003,
+    "neuron_threshold": 0.303,
+    "jaccard_vs_primary_seed": {
+      "heads": 0.9512194991111755,
+      "neurons": 0.6733285784721375
+    }
+  },
+  "stratified_light_2026": {
+    "strategy": "stratified_light",
+    "calibration_seed": 2026,
+    "anchor_groups": {
+      "ng\u01b0\u1eddi": 46,
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": 33,
+      "c\u00f2n l\u1ea1i": 121
+    },
+    "lambda": 5,
+    "target": 0.6,
+    "actual": 0.5987630486488342,
+    "flops_reference_tokens": 512,
+    "attention_retained": 0.8333333134651184,
+    "ffn_retained": 0.4423828125,
+    "head_threshold": 0.402,
+    "neuron_threshold": 0.304,
+    "jaccard_vs_primary_seed": {
+      "heads": 0.9672130942344666,
+      "neurons": 0.6729282736778259
+    }
+  }
+}

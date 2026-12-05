@@ -1,0 +1,126 @@
+{
+  "status": "complete",
+  "mode": "full",
+  "tasks": [
+    "mrpc",
+    "stsb"
+  ],
+  "methods": [
+    "kcm_p"
+  ],
+  "ratios": [
+    0.7,
+    0.6,
+    0.5,
+    0.4
+  ],
+  "seed": 42,
+  "model": "bert-base-uncased",
+  "configuration": {
+    "epochs": 3,
+    "train_batch_size": 32,
+    "eval_batch_size": 32,
+    "learning_rate": 2e-05,
+    "max_train_samples": null,
+    "max_eval_samples": null,
+    "calibration_examples": 3000,
+    "sampled_tokens": 200,
+    "lambda": 5,
+    "threshold_step": 0.001,
+    "delta": 0.001,
+    "kcm_ffn_scaling": {
+      "solver": "float64 ridge least squares toward unit scales",
+      "relative_ridge": 1e-06,
+      "reference": "dense FFN output projection of the same unlabeled calibration activations"
+    }
+  },
+  "method_protocol": {
+    "ours": "Dual-CP representative selection for heads and FFN neurons",
+    "kcm_p": "Dual-CP heads; KCM/R2D2 FFN ranking with matched total neuron count; layerwise FFN output reconstruction before fine-tuning",
+    "random": "Uniform random heads and neurons, preserving Ours per-layer counts",
+    "worst": "Largest Dual-CP clusters, selecting cluster members before singleton clusters while matching Ours counts",
+    "bert": "Unpruned fine-tuned BERT; one run per task, copied to each requested ratio in plot data"
+  },
+  "runs": [
+    {
+      "task": "mrpc",
+      "method": "kcm_p",
+      "relative_flops": 0.7,
+      "metric": 0.8186274509803921,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 81.86274509803921,
+      "relative_flops_actual": 0.6929814932411882,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/mrpc/kcm_p_scaled_0.7"
+    },
+    {
+      "task": "mrpc",
+      "method": "kcm_p",
+      "relative_flops": 0.6,
+      "metric": 0.8088235294117647,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 80.88235294117648,
+      "relative_flops_actual": 0.5965010860247966,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/mrpc/kcm_p_scaled_0.6"
+    },
+    {
+      "task": "mrpc",
+      "method": "kcm_p",
+      "relative_flops": 0.5,
+      "metric": 0.7769607843137255,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 77.69607843137256,
+      "relative_flops_actual": 0.49613336079383746,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/mrpc/kcm_p_scaled_0.5"
+    },
+    {
+      "task": "mrpc",
+      "method": "kcm_p",
+      "relative_flops": 0.4,
+      "metric": 0.7745098039215687,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 77.45098039215686,
+      "relative_flops_actual": 0.394703030857788,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/mrpc/kcm_p_scaled_0.4"
+    },
+    {
+      "task": "stsb",
+      "method": "kcm_p",
+      "relative_flops": 0.7,
+      "metric": 0.867309507021275,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 86.7309507021275,
+      "relative_flops_actual": 0.6940685484189644,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/stsb/kcm_p_scaled_0.7"
+    },
+    {
+      "task": "stsb",
+      "method": "kcm_p",
+      "relative_flops": 0.6,
+      "metric": 0.86501347696905,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 86.501347696905,
+      "relative_flops_actual": 0.594230321566903,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/stsb/kcm_p_scaled_0.6"
+    },
+    {
+      "task": "stsb",
+      "method": "kcm_p",
+      "relative_flops": 0.5,
+      "metric": 0.8550964416642625,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 85.50964416642624,
+      "relative_flops_actual": 0.49209976211363216,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/stsb/kcm_p_scaled_0.5"
+    },
+    {
+      "task": "stsb",
+      "method": "kcm_p",
+      "relative_flops": 0.4,
+      "metric": 0.845713113133011,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 84.5713113133011,
+      "relative_flops_actual": 0.3959369281404988,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results_kcm_scaled_seed_42/full/bert-base-uncased/seed_42/stsb/kcm_p_scaled_0.4"
+    }
+  ]
+}

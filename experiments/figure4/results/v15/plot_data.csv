@@ -1,0 +1,5 @@
+config,accuracy,relative_flops_target,relative_flops_actual,pruning_seconds,pruning_setup_wall_seconds,fine_tuning_seconds,fine_tune_setup_wall_seconds,trainer_train_runtime_seconds,total_seconds,post_wall_seconds,speedup_vs_dense,fine_tuning_speedup_vs_dense,checkpoint_source,timing_note
+bert,0.8453387671930719,,1.0,0.0,,14373.725480489,177.4811911630004,14373.2328,14373.725480489,,1.0,1.0,,
+ours_0.6,0.8226184411614875,0.6,0.5961529207896527,155.81598864699845,171.20948035500078,9579.493609875,46.57518565599821,9579.1078,9735.309598521999,,1.4764528374805048,1.5004681944431673,,
+kcm,0.5990830361691288,0.6,0.59999713079624,28.197232839000208,,14373.725480489,,,14401.922713328,89.07991365199996,0.9980421202501729,1.0,trained once by this run,Includes shared dense fine-tuning prerequisite once
+mask_tuning,0.8094752929190016,0.6,0.5999956364192817,36.65705200699813,,14373.725480489,,,14410.382532495998,95.52280516499741,0.997456205487652,1.0,trained once by this run,Includes shared dense fine-tuning prerequisite once

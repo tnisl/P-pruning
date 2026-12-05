@@ -1,0 +1,294 @@
+{
+  "run_mode": "full",
+  "source_commit": "2b484bfae45a1cf578f69d4f36d533bb04d3471a",
+  "model": "bert-base-uncased",
+  "tasks_order": [
+    "mrpc"
+  ],
+  "methods": [
+    "BERTBASE",
+    "+CS"
+  ],
+  "seed": 3407,
+  "calibration_examples": 3000,
+  "sampled_tokens": 200,
+  "lambda": 5.0,
+  "delta": 0.001,
+  "target_relative_flops": 0.6,
+  "finetuning_data": "all rows in the target training split; 3000 calibration examples apply only to pruning",
+  "hyperparameters": {
+    "glue": {
+      "learning_rate": 2e-05,
+      "epochs": 3,
+      "batch_size": 32,
+      "max_length": 128
+    },
+    "squad": {
+      "learning_rate": 2e-05,
+      "epochs": 3,
+      "batch_size": 12,
+      "max_length": 384
+    }
+  },
+  "smoke_epochs": 1,
+  "table2_reference": {
+    "mrpc": {
+      "metric": "accuracy",
+      "bertbase": 86.27,
+      "random": 77.45,
+      "mc": 81.86,
+      "cs": 86.03
+    },
+    "stsb": {
+      "metric": "spearmanr",
+      "bertbase": 88.59,
+      "random": 85.82,
+      "mc": 86.7,
+      "cs": 88.12
+    },
+    "sst2": {
+      "metric": "accuracy",
+      "bertbase": 93.12,
+      "random": 90.83,
+      "mc": 91.74,
+      "cs": 92.32
+    },
+    "squad": {
+      "metric": "f1",
+      "bertbase": 88.48,
+      "random": 84.79,
+      "mc": 85.37,
+      "cs": 86.7
+    },
+    "qnli": {
+      "metric": "accuracy",
+      "bertbase": 91.41,
+      "random": 88.49,
+      "mc": 89.75,
+      "cs": 89.22
+    }
+  },
+  "results": [
+    {
+      "task": "mrpc",
+      "condition": "BERTBASE",
+      "status": "complete",
+      "score_name": "accuracy",
+      "score": 82.35294117647058,
+      "raw_score": 0.8235294117647058,
+      "metrics_percent": {
+        "accuracy": 82.35294117647058,
+        "f1": 88.0
+      },
+      "eval_metrics_raw": {
+        "eval_loss": 0.4312848746776581,
+        "eval_accuracy": 0.8235294117647058,
+        "eval_f1": 0.88,
+        "eval_combined_score": 0.851764705882353,
+        "eval_runtime": 2.2366,
+        "eval_samples_per_second": 182.42,
+        "eval_steps_per_second": 11.625,
+        "epoch": 3.0
+      },
+      "epochs": 3,
+      "learning_rate": 2e-05,
+      "batch_size": 32,
+      "seed": 3407,
+      "elapsed_seconds": 153.96987433899994,
+      "paper_reference": 86.27,
+      "relative_flops": 1.0
+    },
+    {
+      "task": "mrpc",
+      "condition": "+CS",
+      "status": "complete",
+      "score_name": "accuracy",
+      "score": 82.59803921568627,
+      "raw_score": 0.8259803921568627,
+      "metrics_percent": {
+        "accuracy": 82.59803921568627,
+        "f1": 87.65217391304347
+      },
+      "eval_metrics_raw": {
+        "eval_loss": 0.37113383412361145,
+        "eval_accuracy": 0.8259803921568627,
+        "eval_f1": 0.8765217391304347,
+        "eval_combined_score": 0.8512510656436487,
+        "eval_runtime": 1.5624,
+        "eval_samples_per_second": 261.143,
+        "eval_steps_per_second": 16.641,
+        "epoch": 3.0
+      },
+      "epochs": 3,
+      "learning_rate": 2e-05,
+      "batch_size": 32,
+      "seed": 3407,
+      "elapsed_seconds": 108.74928568500002,
+      "paper_reference": 86.03,
+      "relative_flops": 0.5914081398464309
+    }
+  ],
+  "deviations": [
+    "Table 2 does not give unique task-specific GLUE learning rates or epoch counts; fixed LR 2e-5 and 3 epochs are used.",
+    "The published BERTBASE row is reported as a reference; the BERTBASE condition here is also fine-tuned from the unpruned model."
+  ],
+  "peak_gpu_memory_mib": 4617,
+  "repo_patches": {
+    "data": "map num_proc 64->4; pinned SQuAD source already has one validation example_id append, verified without modification",
+    "cluster": "squareform condensed distances; delta 0.001; random-centroid + correct member indexing for head centroid",
+    "finetune": "Transformers eval_strategy compatibility; torchvision VideoReader placeholder",
+    "collector": "bounded uniform 200-token activation capture"
+  },
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "transformers": "4.57.6",
+    "datasets": "4.4.0",
+    "evaluate": "0.4.6",
+    "scipy": "1.16.3"
+  },
+  "model_revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+  "dataset_revisions": {
+    "nyu-mll/glue": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+    "rajpurkar/squad": "7b6d24c440a36b6815f21b70d25016731768db1f"
+  },
+  "gpu": "Tesla T4",
+  "gpu_cuda_version": "13.0",
+  "table_rows": {
+    "mrpc": [
+      {
+        "task": "mrpc",
+        "condition": "BERTBASE",
+        "status": "complete",
+        "score_name": "accuracy",
+        "score": 82.35294117647058,
+        "raw_score": 0.8235294117647058,
+        "metrics_percent": {
+          "accuracy": 82.35294117647058,
+          "f1": 88.0
+        },
+        "eval_metrics_raw": {
+          "eval_loss": 0.4312848746776581,
+          "eval_accuracy": 0.8235294117647058,
+          "eval_f1": 0.88,
+          "eval_combined_score": 0.851764705882353,
+          "eval_runtime": 2.2366,
+          "eval_samples_per_second": 182.42,
+          "eval_steps_per_second": 11.625,
+          "epoch": 3.0
+        },
+        "epochs": 3,
+        "learning_rate": 2e-05,
+        "batch_size": 32,
+        "seed": 3407,
+        "elapsed_seconds": 153.96987433899994,
+        "paper_reference": 86.27,
+        "relative_flops": 1.0
+      },
+      {
+        "task": "mrpc",
+        "condition": "+CS",
+        "status": "complete",
+        "score_name": "accuracy",
+        "score": 82.59803921568627,
+        "raw_score": 0.8259803921568627,
+        "metrics_percent": {
+          "accuracy": 82.59803921568627,
+          "f1": 87.65217391304347
+        },
+        "eval_metrics_raw": {
+          "eval_loss": 0.37113383412361145,
+          "eval_accuracy": 0.8259803921568627,
+          "eval_f1": 0.8765217391304347,
+          "eval_combined_score": 0.8512510656436487,
+          "eval_runtime": 1.5624,
+          "eval_samples_per_second": 261.143,
+          "eval_steps_per_second": 16.641,
+          "epoch": 3.0
+        },
+        "epochs": 3,
+        "learning_rate": 2e-05,
+        "batch_size": 32,
+        "seed": 3407,
+        "elapsed_seconds": 108.74928568500002,
+        "paper_reference": 86.03,
+        "relative_flops": 0.5914081398464309
+      }
+    ]
+  },
+  "summary": {
+    "run_mode": "full",
+    "tasks": [
+      "mrpc"
+    ],
+    "methods": [
+      "BERTBASE",
+      "+CS"
+    ],
+    "results": {
+      "mrpc": [
+        {
+          "task": "mrpc",
+          "condition": "BERTBASE",
+          "status": "complete",
+          "score_name": "accuracy",
+          "score": 82.35294117647058,
+          "raw_score": 0.8235294117647058,
+          "metrics_percent": {
+            "accuracy": 82.35294117647058,
+            "f1": 88.0
+          },
+          "eval_metrics_raw": {
+            "eval_loss": 0.4312848746776581,
+            "eval_accuracy": 0.8235294117647058,
+            "eval_f1": 0.88,
+            "eval_combined_score": 0.851764705882353,
+            "eval_runtime": 2.2366,
+            "eval_samples_per_second": 182.42,
+            "eval_steps_per_second": 11.625,
+            "epoch": 3.0
+          },
+          "epochs": 3,
+          "learning_rate": 2e-05,
+          "batch_size": 32,
+          "seed": 3407,
+          "elapsed_seconds": 153.96987433899994,
+          "paper_reference": 86.27,
+          "relative_flops": 1.0
+        },
+        {
+          "task": "mrpc",
+          "condition": "+CS",
+          "status": "complete",
+          "score_name": "accuracy",
+          "score": 82.59803921568627,
+          "raw_score": 0.8259803921568627,
+          "metrics_percent": {
+            "accuracy": 82.59803921568627,
+            "f1": 87.65217391304347
+          },
+          "eval_metrics_raw": {
+            "eval_loss": 0.37113383412361145,
+            "eval_accuracy": 0.8259803921568627,
+            "eval_f1": 0.8765217391304347,
+            "eval_combined_score": 0.8512510656436487,
+            "eval_runtime": 1.5624,
+            "eval_samples_per_second": 261.143,
+            "eval_steps_per_second": 16.641,
+            "epoch": 3.0
+          },
+          "epochs": 3,
+          "learning_rate": 2e-05,
+          "batch_size": 32,
+          "seed": 3407,
+          "elapsed_seconds": 108.74928568500002,
+          "paper_reference": 86.03,
+          "relative_flops": 0.5914081398464309
+        }
+      ]
+    },
+    "total_elapsed_seconds": 501.053964047,
+    "peak_gpu_memory_mib": 4617
+  },
+  "elapsed_seconds": 501.053964047
+}

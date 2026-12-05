@@ -1,0 +1,214 @@
+{
+  "random_2024": {
+    "strategy": "random",
+    "calibration_seed": 2024,
+    "anchor_groups": {
+      "ng\u01b0\u1eddi": 34,
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": 20,
+      "c\u00f2n l\u1ea1i": 146
+    },
+    "lambda": 5,
+    "target": 0.6,
+    "actual": 0.5997396111488342,
+    "flops_reference_tokens": 512,
+    "attention_retained": 0.8333333134651184,
+    "ffn_retained": 0.4440104067325592,
+    "head_threshold": 0.41400000000000003,
+    "neuron_threshold": 0.317,
+    "validation_before_finetune": {
+      "loss": 6.275323705494124,
+      "perplexity": 531.2983381159775,
+      "overflow": false,
+      "predicted_tokens": 217686
+    },
+    "after_finetune": {
+      "train_seconds": 4931.6549671289995,
+      "validation": {
+        "loss": 1.6686566970158072,
+        "perplexity": 5.305036736986212,
+        "overflow": false,
+        "predicted_tokens": 217686
+      },
+      "test": {
+        "loss": 1.745067453260223,
+        "perplexity": 5.7262877191700925,
+        "overflow": false,
+        "predicted_tokens": 245280
+      }
+    },
+    "test_groups": {
+      "ng\u01b0\u1eddi": {
+        "articles": 20,
+        "predicted_tokens": 56527,
+        "loss": 1.7690858110197778,
+        "perplexity": 5.865488744445588
+      },
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": {
+        "articles": 138,
+        "predicted_tokens": 21070,
+        "loss": 1.2884529355777883,
+        "perplexity": 3.6271707460486895
+      },
+      "c\u00f2n l\u1ea1i": {
+        "articles": 93,
+        "predicted_tokens": 167683,
+        "loss": 1.7943460564105027,
+        "perplexity": 6.015539611711029
+      }
+    }
+  },
+  "stratified_2024": {
+    "strategy": "stratified",
+    "calibration_seed": 2024,
+    "anchor_groups": {
+      "ng\u01b0\u1eddi": 67,
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": 67,
+      "c\u00f2n l\u1ea1i": 66
+    },
+    "lambda": 5,
+    "target": 0.6,
+    "actual": 0.5997721552848816,
+    "flops_reference_tokens": 512,
+    "attention_retained": 0.8333333134651184,
+    "ffn_retained": 0.4440646767616272,
+    "head_threshold": 0.403,
+    "neuron_threshold": 0.307,
+    "jaccard_vs_paired_random": {
+      "heads": 0.9834710955619812,
+      "neurons": 0.6566137075424194
+    },
+    "validation_before_finetune": {
+      "loss": 7.275601526940933,
+      "perplexity": 1444.6199086381027,
+      "overflow": false,
+      "predicted_tokens": 217686
+    },
+    "after_finetune": {
+      "train_seconds": 4940.179543484,
+      "validation": {
+        "loss": 1.6686344076070427,
+        "perplexity": 5.304918492171679,
+        "overflow": false,
+        "predicted_tokens": 217686
+      },
+      "test": {
+        "loss": 1.7479812946170568,
+        "perplexity": 5.7429975462170395,
+        "overflow": false,
+        "predicted_tokens": 245280
+      }
+    },
+    "test_groups": {
+      "ng\u01b0\u1eddi": {
+        "articles": 20,
+        "predicted_tokens": 56527,
+        "loss": 1.7680853206431373,
+        "perplexity": 5.859623314045077
+      },
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": {
+        "articles": 138,
+        "predicted_tokens": 21070,
+        "loss": 1.2892878090875535,
+        "perplexity": 3.630200239265812
+      },
+      "c\u00f2n l\u1ea1i": {
+        "articles": 93,
+        "predicted_tokens": 167683,
+        "loss": 1.7988406756519582,
+        "perplexity": 6.04263802470252
+      }
+    }
+  },
+  "random_2025": {
+    "strategy": "random",
+    "calibration_seed": 2025,
+    "anchor_groups": {
+      "ng\u01b0\u1eddi": 29,
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": 22,
+      "c\u00f2n l\u1ea1i": 149
+    },
+    "lambda": 5,
+    "target": 0.6,
+    "actual": 0.5995280146598816,
+    "flops_reference_tokens": 512,
+    "attention_retained": 0.8333333134651184,
+    "ffn_retained": 0.4436577558517456,
+    "head_threshold": 0.41000000000000003,
+    "neuron_threshold": 0.299,
+    "jaccard_vs_primary_seed": {
+      "heads": 0.9512194991111755,
+      "neurons": 0.6614876985549927
+    }
+  },
+  "stratified_2025": {
+    "strategy": "stratified",
+    "calibration_seed": 2025,
+    "anchor_groups": {
+      "ng\u01b0\u1eddi": 67,
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": 67,
+      "c\u00f2n l\u1ea1i": 66
+    },
+    "lambda": 5,
+    "target": 0.6,
+    "actual": 0.5967176556587219,
+    "flops_reference_tokens": 512,
+    "attention_retained": 0.8263888955116272,
+    "ffn_retained": 0.443603515625,
+    "head_threshold": 0.41300000000000003,
+    "neuron_threshold": 0.313,
+    "jaccard_vs_primary_seed": {
+      "heads": 0.9590163826942444,
+      "neurons": 0.6724420189857483
+    },
+    "jaccard_vs_paired_random": {
+      "heads": 0.9752066135406494,
+      "neurons": 0.6651224493980408
+    }
+  },
+  "random_2026": {
+    "strategy": "random",
+    "calibration_seed": 2026,
+    "anchor_groups": {
+      "ng\u01b0\u1eddi": 44,
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": 23,
+      "c\u00f2n l\u1ea1i": 133
+    },
+    "lambda": 5,
+    "target": 0.6,
+    "actual": 0.5994954705238342,
+    "flops_reference_tokens": 512,
+    "attention_retained": 0.8333333134651184,
+    "ffn_retained": 0.443603515625,
+    "head_threshold": 0.405,
+    "neuron_threshold": 0.303,
+    "jaccard_vs_primary_seed": {
+      "heads": 0.9354838728904724,
+      "neurons": 0.6698647737503052
+    }
+  },
+  "stratified_2026": {
+    "strategy": "stratified",
+    "calibration_seed": 2026,
+    "anchor_groups": {
+      "ng\u01b0\u1eddi": 67,
+      "\u0111\u01a1n v\u1ecb ph\u00e2n lo\u1ea1i": 67,
+      "c\u00f2n l\u1ea1i": 66
+    },
+    "lambda": 5,
+    "target": 0.6,
+    "actual": 0.5997232794761658,
+    "flops_reference_tokens": 512,
+    "attention_retained": 0.8333333134651184,
+    "ffn_retained": 0.4439832866191864,
+    "head_threshold": 0.418,
+    "neuron_threshold": 0.318,
+    "jaccard_vs_primary_seed": {
+      "heads": 0.9354838728904724,
+      "neurons": 0.6663442850112915
+    },
+    "jaccard_vs_paired_random": {
+      "heads": 0.9672130942344666,
+      "neurons": 0.6774325966835022
+    }
+  }
+}

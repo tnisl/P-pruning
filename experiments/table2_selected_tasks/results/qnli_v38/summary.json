@@ -1,0 +1,44 @@
+{
+  "run_mode": "full",
+  "tasks": [
+    "qnli"
+  ],
+  "methods": [
+    "Random"
+  ],
+  "results": {
+    "qnli": [
+      {
+        "task": "qnli",
+        "condition": "Random",
+        "status": "complete",
+        "score_name": "accuracy",
+        "score": 85.55738605161999,
+        "raw_score": 0.8555738605161999,
+        "metrics_percent": {
+          "accuracy": 85.55738605161999
+        },
+        "eval_metrics_raw": {
+          "eval_loss": 0.3537614941596985,
+          "eval_accuracy": 0.8555738605161999,
+          "eval_runtime": 20.853,
+          "eval_samples_per_second": 261.977,
+          "eval_steps_per_second": 16.401,
+          "epoch": 4.0
+        },
+        "epochs": 4,
+        "learning_rate": 8e-05,
+        "batch_size": 32,
+        "per_device_train_batch_size": 32,
+        "warmup_ratio": 0.0,
+        "weight_decay": 0.0,
+        "seed": 3407,
+        "elapsed_seconds": 3378.343035528,
+        "paper_reference": 88.49,
+        "relative_flops": 0.5956513725136672
+      }
+    ]
+  },
+  "total_elapsed_seconds": 3627.469432419,
+  "peak_gpu_memory_mib": 3263
+}

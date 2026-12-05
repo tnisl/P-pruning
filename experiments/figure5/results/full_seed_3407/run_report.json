@@ -1,0 +1,445 @@
+{
+  "status": "complete",
+  "mode": "full",
+  "tasks": [
+    "mrpc",
+    "stsb"
+  ],
+  "methods": [
+    "bert",
+    "random",
+    "kcm_p",
+    "ours",
+    "worst"
+  ],
+  "ratios": [
+    0.7,
+    0.6,
+    0.5,
+    0.4
+  ],
+  "seed": 3407,
+  "model": "bert-base-uncased",
+  "configuration": {
+    "epochs": 3,
+    "train_batch_size": 32,
+    "eval_batch_size": 32,
+    "learning_rate": 2e-05,
+    "max_train_samples": null,
+    "max_eval_samples": null,
+    "calibration_examples": 3000,
+    "sampled_tokens": 200,
+    "lambda": 5,
+    "threshold_step": 0.001,
+    "delta": 0.001
+  },
+  "method_protocol": {
+    "ours": "Dual-CP representative selection for heads and FFN neurons",
+    "kcm_p": "Dual-CP for heads; KCM/R2D2 FFN neuron ranking across layers, matching Ours total neuron count",
+    "random": "Uniform random heads and neurons, preserving Ours per-layer counts",
+    "worst": "Largest Dual-CP clusters, selecting cluster members before singleton clusters while matching Ours counts",
+    "bert": "Unpruned fine-tuned BERT; one run per task, copied to each requested ratio in plot data"
+  },
+  "runs": [
+    {
+      "task": "mrpc",
+      "method": "bert",
+      "relative_flops": 0.7,
+      "metric": 0.8235294117647058,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 82.35294117647058,
+      "relative_flops_actual": 1.0,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/bert"
+    },
+    {
+      "task": "mrpc",
+      "method": "bert",
+      "relative_flops": 0.6,
+      "metric": 0.8235294117647058,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 82.35294117647058,
+      "relative_flops_actual": 1.0,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/bert"
+    },
+    {
+      "task": "mrpc",
+      "method": "bert",
+      "relative_flops": 0.5,
+      "metric": 0.8235294117647058,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 82.35294117647058,
+      "relative_flops_actual": 1.0,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/bert"
+    },
+    {
+      "task": "mrpc",
+      "method": "bert",
+      "relative_flops": 0.4,
+      "metric": 0.8235294117647058,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 82.35294117647058,
+      "relative_flops_actual": 1.0,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/bert"
+    },
+    {
+      "task": "mrpc",
+      "method": "random",
+      "relative_flops": 0.7,
+      "metric": 0.7475490196078431,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 74.75490196078431,
+      "relative_flops_actual": 0.6965112526089864,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/random_0.7"
+    },
+    {
+      "task": "mrpc",
+      "method": "random",
+      "relative_flops": 0.6,
+      "metric": 0.7941176470588235,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 79.41176470588235,
+      "relative_flops_actual": 0.591408139846431,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/random_0.6"
+    },
+    {
+      "task": "mrpc",
+      "method": "random",
+      "relative_flops": 0.5,
+      "metric": 0.7230392156862745,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 72.30392156862744,
+      "relative_flops_actual": 0.4959367035381144,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/random_0.5"
+    },
+    {
+      "task": "mrpc",
+      "method": "random",
+      "relative_flops": 0.4,
+      "metric": 0.7034313725490197,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 70.34313725490196,
+      "relative_flops_actual": 0.39274652953577455,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/random_0.4"
+    },
+    {
+      "task": "mrpc",
+      "method": "kcm_p",
+      "relative_flops": 0.7,
+      "metric": 0.8063725490196079,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 80.63725490196079,
+      "relative_flops_actual": 0.6965112526089864,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/kcm_p_0.7"
+    },
+    {
+      "task": "mrpc",
+      "method": "kcm_p",
+      "relative_flops": 0.6,
+      "metric": 0.8063725490196079,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 80.63725490196079,
+      "relative_flops_actual": 0.591408139846431,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/kcm_p_0.6"
+    },
+    {
+      "task": "mrpc",
+      "method": "kcm_p",
+      "relative_flops": 0.5,
+      "metric": 0.7818627450980392,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 78.18627450980392,
+      "relative_flops_actual": 0.4959367035381144,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/kcm_p_0.5"
+    },
+    {
+      "task": "mrpc",
+      "method": "kcm_p",
+      "relative_flops": 0.4,
+      "metric": 0.7671568627450981,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 76.7156862745098,
+      "relative_flops_actual": 0.39274652953577455,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/kcm_p_0.4"
+    },
+    {
+      "task": "mrpc",
+      "method": "ours",
+      "relative_flops": 0.7,
+      "metric": 0.8357843137254902,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 83.57843137254902,
+      "relative_flops_actual": 0.6965112526089864,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/ours_0.7"
+    },
+    {
+      "task": "mrpc",
+      "method": "ours",
+      "relative_flops": 0.6,
+      "metric": 0.8284313725490197,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 82.84313725490196,
+      "relative_flops_actual": 0.591408139846431,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/ours_0.6"
+    },
+    {
+      "task": "mrpc",
+      "method": "ours",
+      "relative_flops": 0.5,
+      "metric": 0.803921568627451,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 80.3921568627451,
+      "relative_flops_actual": 0.4959367035381144,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/ours_0.5"
+    },
+    {
+      "task": "mrpc",
+      "method": "ours",
+      "relative_flops": 0.4,
+      "metric": 0.7916666666666666,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 79.16666666666666,
+      "relative_flops_actual": 0.39274652953577455,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/ours_0.4"
+    },
+    {
+      "task": "mrpc",
+      "method": "worst",
+      "relative_flops": 0.7,
+      "metric": 0.7916666666666666,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 79.16666666666666,
+      "relative_flops_actual": 0.6965112526089864,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/worst_0.7"
+    },
+    {
+      "task": "mrpc",
+      "method": "worst",
+      "relative_flops": 0.6,
+      "metric": 0.7328431372549019,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 73.2843137254902,
+      "relative_flops_actual": 0.591408139846431,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/worst_0.6"
+    },
+    {
+      "task": "mrpc",
+      "method": "worst",
+      "relative_flops": 0.5,
+      "metric": 0.7083333333333334,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 70.83333333333334,
+      "relative_flops_actual": 0.4959367035381144,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/worst_0.5"
+    },
+    {
+      "task": "mrpc",
+      "method": "worst",
+      "relative_flops": 0.4,
+      "metric": 0.7132352941176471,
+      "metric_name": "eval_accuracy",
+      "metric_percent": 71.32352941176471,
+      "relative_flops_actual": 0.39274652953577455,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/mrpc/worst_0.4"
+    },
+    {
+      "task": "stsb",
+      "method": "bert",
+      "relative_flops": 0.7,
+      "metric": 0.874962724039811,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 87.4962724039811,
+      "relative_flops_actual": 1.0,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/bert"
+    },
+    {
+      "task": "stsb",
+      "method": "bert",
+      "relative_flops": 0.6,
+      "metric": 0.874962724039811,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 87.4962724039811,
+      "relative_flops_actual": 1.0,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/bert"
+    },
+    {
+      "task": "stsb",
+      "method": "bert",
+      "relative_flops": 0.5,
+      "metric": 0.874962724039811,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 87.4962724039811,
+      "relative_flops_actual": 1.0,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/bert"
+    },
+    {
+      "task": "stsb",
+      "method": "bert",
+      "relative_flops": 0.4,
+      "metric": 0.874962724039811,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 87.4962724039811,
+      "relative_flops_actual": 1.0,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/bert"
+    },
+    {
+      "task": "stsb",
+      "method": "random",
+      "relative_flops": 0.7,
+      "metric": 0.8485532165139597,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 84.85532165139597,
+      "relative_flops_actual": 0.6959836827626144,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/random_0.7"
+    },
+    {
+      "task": "stsb",
+      "method": "random",
+      "relative_flops": 0.6,
+      "metric": 0.8459979976709967,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 84.59979976709967,
+      "relative_flops_actual": 0.5944817870719428,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/random_0.6"
+    },
+    {
+      "task": "stsb",
+      "method": "random",
+      "relative_flops": 0.5,
+      "metric": 0.7828437174888868,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 78.28437174888869,
+      "relative_flops_actual": 0.4928361968069629,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/random_0.5"
+    },
+    {
+      "task": "stsb",
+      "method": "random",
+      "relative_flops": 0.4,
+      "metric": 0.8149309369476975,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 81.49309369476974,
+      "relative_flops_actual": 0.3933931300342496,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/random_0.4"
+    },
+    {
+      "task": "stsb",
+      "method": "kcm_p",
+      "relative_flops": 0.7,
+      "metric": 0.872070293220662,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 87.2070293220662,
+      "relative_flops_actual": 0.6959836827626144,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/kcm_p_0.7"
+    },
+    {
+      "task": "stsb",
+      "method": "kcm_p",
+      "relative_flops": 0.6,
+      "metric": 0.8656412122771439,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 86.56412122771438,
+      "relative_flops_actual": 0.5944817870719428,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/kcm_p_0.6"
+    },
+    {
+      "task": "stsb",
+      "method": "kcm_p",
+      "relative_flops": 0.5,
+      "metric": 0.8458640527388213,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 84.58640527388212,
+      "relative_flops_actual": 0.4928361968069629,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/kcm_p_0.5"
+    },
+    {
+      "task": "stsb",
+      "method": "kcm_p",
+      "relative_flops": 0.4,
+      "metric": 0.8378342304785142,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 83.78342304785143,
+      "relative_flops_actual": 0.3933931300342496,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/kcm_p_0.4"
+    },
+    {
+      "task": "stsb",
+      "method": "ours",
+      "relative_flops": 0.7,
+      "metric": 0.8726304288380363,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 87.26304288380364,
+      "relative_flops_actual": 0.6959836827626144,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/ours_0.7"
+    },
+    {
+      "task": "stsb",
+      "method": "ours",
+      "relative_flops": 0.6,
+      "metric": 0.862988838562949,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 86.29888385629489,
+      "relative_flops_actual": 0.5944817870719428,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/ours_0.6"
+    },
+    {
+      "task": "stsb",
+      "method": "ours",
+      "relative_flops": 0.5,
+      "metric": 0.846264935577396,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 84.62649355773961,
+      "relative_flops_actual": 0.4928361968069629,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/ours_0.5"
+    },
+    {
+      "task": "stsb",
+      "method": "ours",
+      "relative_flops": 0.4,
+      "metric": 0.8470514040909775,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 84.70514040909775,
+      "relative_flops_actual": 0.3933931300342496,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/ours_0.4"
+    },
+    {
+      "task": "stsb",
+      "method": "worst",
+      "relative_flops": 0.7,
+      "metric": 0.8569825461670537,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 85.69825461670537,
+      "relative_flops_actual": 0.6959836827626144,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/worst_0.7"
+    },
+    {
+      "task": "stsb",
+      "method": "worst",
+      "relative_flops": 0.6,
+      "metric": 0.818853920243846,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 81.8853920243846,
+      "relative_flops_actual": 0.5944817870719428,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/worst_0.6"
+    },
+    {
+      "task": "stsb",
+      "method": "worst",
+      "relative_flops": 0.5,
+      "metric": 0.647558812859683,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 64.7558812859683,
+      "relative_flops_actual": 0.4928361968069629,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/worst_0.5"
+    },
+    {
+      "task": "stsb",
+      "method": "worst",
+      "relative_flops": 0.4,
+      "metric": 0.40267591454368845,
+      "metric_name": "eval_spearmanr",
+      "metric_percent": 40.26759145436885,
+      "relative_flops_actual": 0.3933931300342496,
+      "output_dir": "/kaggle/working/P-pruning/experiments/figure5/results/full/bert-base-uncased/seed_3407/stsb/worst_0.4"
+    }
+  ]
+}

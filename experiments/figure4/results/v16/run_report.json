@@ -1,0 +1,93 @@
+{
+  "status": "complete",
+  "figure": 4,
+  "task": "mnli",
+  "mode": "full",
+  "model": "bert-base-uncased",
+  "seed": 3407,
+  "configs": [
+    "ours_0.9",
+    "ours_0.8",
+    "ours_0.7"
+  ],
+  "device": "Tesla T4",
+  "checkpoint_argument": null,
+  "relative_flops_target": 0.6,
+  "time_unit": "seconds",
+  "timing_definitions": {
+    "ours_pruning": "Measured in patched mask.py after model/tokenizer/dataset/dataloader setup, covering activation collection, clustering, mask selection, and mask writes.",
+    "fine_tuning": "Measured around trainer.train(); model/data setup is reported separately as fine_tune_setup_wall_seconds.",
+    "post_pruning": "Uses pruning_seconds returned by post_pruning API, which excludes model/data/import setup and stops before validation."
+  },
+  "low_flops_adjustment": "For Ours ratios where lambda=5 requests more FFN pruning than available, retain at least one FFN neuron and one head per layer, then transfer the infeasible FFN pruning remainder to attention while preserving the requested total FLOPs budget.",
+  "configuration": {
+    "epochs": 3,
+    "train_batch_size": 32,
+    "eval_batch_size": 32,
+    "learning_rate": 2e-05,
+    "max_train_samples": null,
+    "max_eval_samples": null,
+    "ours_calibration_examples": 3000,
+    "post_calibration_examples": {
+      "kcm": 2000,
+      "mask_tuning": 2048
+    },
+    "sampled_tokens": 200,
+    "lambda": 5,
+    "threshold_step": 0.001
+  },
+  "dense_checkpoint": null,
+  "post_checkpoint": null,
+  "dense_checkpoint_source": null,
+  "post_pruning_timing_note": "The dense MNLI fine-tuning prerequisite is included once in each post method total when trained by this run. With --checkpoint, its prior training time is external and excluded from post-method total_seconds.",
+  "runs": [
+    {
+      "config": "ours_0.9",
+      "accuracy": 0.8371879775853286,
+      "relative_flops_actual": 0.8963852814629114,
+      "pruning_seconds": 156.468916707,
+      "fine_tuning_seconds": 12514.464257824,
+      "fine_tune_setup_wall_seconds": 110.67082536400085,
+      "trainer_train_runtime_seconds": 12514.0329,
+      "total_seconds": 12670.933174531,
+      "checkpoint": null,
+      "timing_basis": "time around trainer.train(); preprocessing/model load reported separately",
+      "relative_flops_target": 0.9,
+      "pruning_setup_wall_seconds": 242.68764084600002,
+      "speedup_vs_dense": null,
+      "fine_tuning_speedup_vs_dense": null
+    },
+    {
+      "config": "ours_0.8",
+      "accuracy": 0.833112582781457,
+      "relative_flops_actual": 0.7962181652876555,
+      "pruning_seconds": 151.8939014330008,
+      "fine_tuning_seconds": 11299.316621217002,
+      "fine_tune_setup_wall_seconds": 57.045149545998356,
+      "trainer_train_runtime_seconds": 11298.9279,
+      "total_seconds": 11451.210522650003,
+      "checkpoint": null,
+      "timing_basis": "time around trainer.train(); preprocessing/model load reported separately",
+      "relative_flops_target": 0.8,
+      "pruning_setup_wall_seconds": 170.78407791500103,
+      "speedup_vs_dense": null,
+      "fine_tuning_speedup_vs_dense": null
+    },
+    {
+      "config": "ours_0.7",
+      "accuracy": 0.8289353031074885,
+      "relative_flops_actual": 0.6962662393944067,
+      "pruning_seconds": 164.98541871400084,
+      "fine_tuning_seconds": 10246.884082740005,
+      "fine_tune_setup_wall_seconds": 53.53750363099243,
+      "trainer_train_runtime_seconds": 10246.4799,
+      "total_seconds": 10411.869501454006,
+      "checkpoint": null,
+      "timing_basis": "time around trainer.train(); preprocessing/model load reported separately",
+      "relative_flops_target": 0.7,
+      "pruning_setup_wall_seconds": 184.5066029139998,
+      "speedup_vs_dense": null,
+      "fine_tuning_speedup_vs_dense": null
+    }
+  ]
+}

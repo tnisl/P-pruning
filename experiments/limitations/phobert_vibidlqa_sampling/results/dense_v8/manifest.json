@@ -1,0 +1,39 @@
+{
+  "model": "vinai/phobert-base",
+  "model_revision": "01daacda68afe13d83023d16ec647239e344a1e6",
+  "dataset": "preview/ViBidLQA",
+  "dataset_revision": "ba83c67f12796959bd50750b56dd362723573668",
+  "dataset_sha256": {
+    "train": "4a1c382d712dc4a7ca7c410efbbd248389f192954dce7fc64b2e523e5ee34190",
+    "test": "3448962aaba3f7b46c3706e5ef3bad3435f46ca658dd7d2da354382ca721d22b"
+  },
+  "target_flops": 1.0,
+  "flops_reference_tokens": 256,
+  "lambda": 5,
+  "seed": 2024,
+  "split_coverage": {
+    "train": {
+      "examples": 4743,
+      "matched_answers": 4734,
+      "covered_answers": 4730,
+      "features": 4730
+    },
+    "dev": {
+      "examples": 555,
+      "matched_answers": 553,
+      "covered_answers": 553,
+      "features": 615
+    },
+    "test": {
+      "examples": 1000,
+      "matched_answers": 1000,
+      "covered_answers": 996,
+      "features": 3598
+    }
+  },
+  "train_test_shared_contexts": 1,
+  "tokenizer": "PhobertTokenizer",
+  "tokenizer_max_id": 64000,
+  "torch": "2.11.0+cu130",
+  "strategy": "dense"
+}
