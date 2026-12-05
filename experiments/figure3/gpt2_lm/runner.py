@@ -258,8 +258,8 @@ def run_lambda_ablation(directory):
         torch.cuda.empty_cache()
 
 
-def run_calibration_ablation(directory):
-    from calibration_sampling import calibration_groups, sample_pair
+def run_calibration_ablation(directory, *, light=False):
+    from calibration_sampling import LIGHT_QUOTAS, calibration_groups, sample_pair
     from context_ablation import mask_jaccard
     from uvw import BLOCK_SIZE, GROUPS, load_articles
 
@@ -275,8 +275,12 @@ def run_calibration_ablation(directory):
     config = extract_config('gpt2', base)
     architecture = Architecture(base, extract_key('gpt2_lm'), config)
     results, masks = {}, {}
+    strategies = ('stratified_light',) if light else ('random', 'stratified')
     for calibration_seed in (seed, seed + 1, seed + 2):
-        samples = sample_pair(groups, rng if calibration_seed == seed else random.Random(calibration_seed))
+        sample_rng = rng if calibration_seed == seed else random.Random(calibration_seed)
+        samples = sample_pair(groups, sample_rng, group_counts=LIGHT_QUOTAS if light else None)
+        if light:
+            samples = {'stratified_light': samples['stratified']}
         for strategy, indices in samples.items():
             print(f'START calibration {strategy} seed={calibration_seed}', flush=True)
             run_dir = directory/f'{strategy}_{calibration_seed}'
@@ -313,7 +317,7 @@ def run_calibration_ablation(directory):
     torch.cuda.empty_cache()
 
     grouped = grouped_test_data(seed)
-    for strategy in ('random', 'stratified'):
+    for strategy in strategies:
         print(f'START finetune {strategy} seed={seed}', flush=True)
         set_seed(seed)
         model = fresh()
@@ -499,3 +503,5 @@ if stage == 'lambda_ablation':
     run_lambda_ablation(stage_directory(stage))
 if stage == 'calibration_ablation':
     run_calibration_ablation(stage_directory(stage))
+if stage == 'calibration_light':
+    run_calibration_ablation(stage_directory(stage), light=True)

@@ -1,7 +1,7 @@
 param(
  [Parameter(Mandatory=$true)][string]$KaggleUsername,
  [Parameter(Mandatory=$true)][ValidateSet('wikitext2','ptb','uvw')][string]$Dataset,
- [Parameter(Mandatory=$true)][ValidateSet('baseline','dual_cp','postprune','all','context_ablation','lambda_ablation','calibration_ablation')][string]$Stage,
+ [Parameter(Mandatory=$true)][ValidateSet('baseline','dual_cp','postprune','all','context_ablation','lambda_ablation','calibration_ablation','calibration_light')][string]$Stage,
  [ValidateSet('mask_tuning','kcm','both')][string]$Method='mask_tuning',
  [int]$Seed=2024,
  [int]$MicroBatch=2,
@@ -10,7 +10,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 if ($Stage -eq 'all' -and -not $PSBoundParameters.ContainsKey('Method')) { $Method = 'both' }
-if ($Stage -in @('context_ablation','lambda_ablation','calibration_ablation') -and -not $PSBoundParameters.ContainsKey('RelativeFlops')) { $RelativeFlops = @(0.6) }
+if ($Stage -in @('context_ablation','lambda_ablation','calibration_ablation','calibration_light') -and -not $PSBoundParameters.ContainsKey('RelativeFlops')) { $RelativeFlops = @(0.6) }
 $ratios=@($RelativeFlops | ForEach-Object {$_.ToString([System.Globalization.CultureInfo]::InvariantCulture)})
 python (Join-Path $PSScriptRoot 'prepare.py') --username $KaggleUsername --dataset $Dataset --stage $Stage --method $Method --seed $Seed --micro-batch $MicroBatch --ratios @ratios
 if ($LASTEXITCODE -ne 0) {throw 'Packaging failed'}

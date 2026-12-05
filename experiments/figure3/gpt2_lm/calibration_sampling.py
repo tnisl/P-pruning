@@ -5,6 +5,8 @@ import numpy as np
 
 from uvw import BLOCK_SIZE, GROUPS
 
+LIGHT_QUOTAS = (46, 33, 121)
+
 
 def calibration_groups(spans, article_categories, blocks):
     labels = [article_categories[article] for article, _, _ in spans]
@@ -13,10 +15,11 @@ def calibration_groups(spans, article_categories, blocks):
     return packed.reshape(-1, BLOCK_SIZE)[blocks]
 
 
-def sample_pair(groups, rng, count=200):
+def sample_pair(groups, rng, count=200, *, group_counts=None):
     random_indices = rng.sample(range(groups.size), count)
     # Keep exactly the same position histogram and number of activations.
-    quotas = [index % len(GROUPS) for index in range(count)]
+    quotas = ([index % len(GROUPS) for index in range(count)] if group_counts is None else
+              [group for group, size in enumerate(group_counts) for _ in range(size)])
     rng.shuffle(quotas)
     requests = defaultdict(list)
     for slot, (index, group) in enumerate(zip(random_indices, quotas, strict=True)):

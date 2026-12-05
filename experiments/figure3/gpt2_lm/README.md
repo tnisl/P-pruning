@@ -55,6 +55,12 @@ Job `calibration_ablation` dùng chung 3.000 block train dài 512 token, λ = 5 
 
 Hai nhánh seed 2024 dùng cùng cấu hình fine-tuning và các split của Figure 3 UVW. Hai seed hiệu chuẩn tiếp theo chỉ tạo mask trên cùng pool để đo Jaccard qua seed. Trong `/kaggle/working/results/uvw/calibration_ablation/`, `results.json` ghi FLOPs thực tế, số token calibration theo nhóm, Jaccard, dev PPL trước và sau fine-tune, test PPL tổng thể và theo nhóm. Các thư mục con lưu vị trí token calibration, mask và kết quả theo bài nếu đã fine-tune.
 
+Job `calibration_light` dùng hạn ngạch 46/33/121 theo cùng thứ tự nhóm, xấp xỉ hỗn hợp 75% tỷ lệ token trong pool và 25% chia đều. Với cùng seed, vị trí token trong block khớp với đối chứng của job trước. Job chỉ tạo mask cho cấu hình mới và fine-tune seed 2024. Kết quả lưu dưới `/kaggle/working/results/uvw/calibration_light/`.
+
+```powershell
+.\experiments\figure3\gpt2_lm\submit.ps1 -KaggleUsername your-kaggle-username -Dataset uvw -Stage calibration_light
+```
+
 ## Nguồn đã đối chiếu
 
 - Paper: https://aclanthology.org/2024.lrec-main.1162.pdf — mục 4, 4.2, Figure 3.
