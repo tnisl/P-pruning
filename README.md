@@ -89,6 +89,41 @@ Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số t�
 | Ours | 30% | 29,36% | 77,86% | 94,15 | 2,54× | v17 |
 | Ours | 20% | 19,79% | 73,71% | 73,52 | 3,26× | v17 |
 
+## Thực nghiệm limitations
+
+Hai thực nghiệm mở rộng dùng **GPT-2 và UVW-2026**, với Dual-CP ở mục tiêu giữ 60% FLOPs, `λ = 5` và fine-tune 10 epoch với seed `2024`. Fine-tuning và đánh giá dùng block 512 token. FLOPs được tính cho attention và FFN tại cùng độ dài tham chiếu 512 token. [Limitations trong bài báo, §6](https://aclanthology.org/2024.lrec-main.1162.pdf#page=9) · [Mã nguồn và hướng dẫn chạy](experiments/figure3/gpt2_lm/README.md)
+
+### Limitation 2 — Độ dài context calibration
+
+Ba cấu hình dùng cùng 200 token đích từ tập train. Với mỗi token đích, cửa sổ 128, 512 và 1.024 token cùng kết thúc tại token đó trong một bài viết. Các token chung giữ nguyên `position_ids`. Cột cosine là trung bình của median cosine similarity từng layer. [Kết quả Kaggle v1](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-context-ablation/output?scriptVersionId=377978874)
+
+| Context calibration (token) | FLOPs giữ lại | Cosine attention / FFN | Dev PPL trước fine-tune | Test PPL sau fine-tune |
+| :-- | --: | --: | --: | --: |
+| 128 | 59,982% | 0,642 / 0,604 | 232,57 | 5,7860 |
+| 512 | 59,940% | 0,607 / 0,535 | 315,86 | 5,8075 |
+| 1.024 | 59,919% | 0,492 / 0,490 | 546,47 | 5,8174 |
+
+Context dài hơn đi kèm cosine thấp hơn và Dev PPL cao hơn ngay sau pruning. Giữa 128 và 1.024 token, chênh lệch Test PPL sau fine-tune là **0,0314 (0,54%)**. Thực nghiệm dùng một seed và cố định số token đích ở 200, nên tác động của việc tăng số mẫu calibration ở context dài vẫn chưa được đo.
+
+### Limitation 3 — Cách lấy mẫu calibration
+
+Ba chiến lược chọn 200 token từ cùng pool 3.000 block train dài 512 token. Hai mẫu phân tầng giữ cùng vị trí trong block với mẫu ngẫu nhiên. Số token theo nhóm được ghi theo thứ tự **Người / Đơn vị phân loại / Còn lại**. Mọi cột PPL trong bảng đều đo sau fine-tune. [Kaggle v1 cho ngẫu nhiên và phân tầng gần đều](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-calibration-ablation/output?scriptVersionId=378257592) · [Kaggle v3 cho phân tầng nhẹ](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-calibration-light/output?scriptVersionId=378399257)
+
+| Lấy mẫu calibration | Số token theo nhóm | FLOPs giữ lại | Dev PPL | Test PPL | Người | Đơn vị phân loại | Còn lại |
+| :-- | --: | --: | --: | --: | --: | --: | --: |
+| Ngẫu nhiên | 34/20/146 | 59,974% | 5,3050 | 5,7263 | 5,8655 | 3,6272 | 6,0155 |
+| Phân tầng gần đều | 67/67/66 | 59,977% | 5,3049 | 5,7430 | 5,8596 | 3,6302 | 6,0426 |
+| Phân tầng nhẹ | 46/33/121 | 59,987% | 5,2881 | 5,7111 | 5,8397 | 3,6053 | 6,0056 |
+
+Phân tầng nhẹ giảm Test PPL toàn tập **0,0152 (0,27%)** so với lấy mẫu ngẫu nhiên và giảm PPL ở cả ba nhóm. Phân tầng gần đều làm Test PPL toàn tập tăng **0,0167 (0,29%)**. Chỉ seed `2024` được fine-tune để so PPL. Seed `2025` và `2026` chỉ dùng để so độ ổn định của mask.
+
+Có thể tạo lại hai bảng từ ba file `results.json` tải từ các phiên Kaggle theo thứ tự context, calibration và phân tầng nhẹ. [Script tạo bảng](experiments/figure3/gpt2_lm/report_uvw_limitations.py)
+
+```bash
+python experiments/figure3/gpt2_lm/report_uvw_limitations.py \
+  /path/to/context/results.json /path/to/calibration/results.json /path/to/light/results.json
+```
+
 ## Chạy pruning và fine-tuning thủ công
 
 ### Bước 1: Tạo mask
