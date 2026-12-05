@@ -9,3 +9,4 @@
 | Figure 5 trên MRPC và STS-B | [Runner Python](figure5/run_figure5.py), [notebook](figure5/figure5_mrpc_stsb.ipynb) |
 | Limitations 2 và 3 trên GPT-2/UVW | [Script chạy và báo cáo](figure3/uvw/README.md) |
 | Limitation 2 trên PhoBERT-large/ViBidLQA | [Runner và hướng dẫn](limitations/phobert_vibidlqa/README.md) |
+| Limitation 3 trên PhoBERT-base/ViBidLQA | [Các chiến lược lấy mẫu và launcher 2 GPU](limitations/phobert_vibidlqa_sampling/README.md) |

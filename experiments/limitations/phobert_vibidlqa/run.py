@@ -107,7 +107,7 @@ def normalized_words(text):
     return ''.join(' ' if unicodedata.category(c).startswith('P') else c for c in text.lower()).split()
 
 
-def score(starts, ends, rows, references):
+def score(starts, ends, rows, references, groups=None):
     best = [(-float('inf'), '') for _ in rows]
     for start_logits, end_logits, (row_id, first, left, right) in zip(starts, ends, references, strict=True):
         count = right - left
@@ -123,20 +123,30 @@ def score(starts, ends, rows, references):
             row = rows[row_id]
             a, b = row['offsets'][left + start][0], row['offsets'][left + end][1]
             best[row_id] = (joint_score, row['text'][a:b])
-    exact, f1 = 0, 0.
+    values = []
     for row, (_, prediction) in zip(rows, best, strict=True):
         actual, guess = normalized_words(row['answer']), normalized_words(prediction)
-        exact += actual == guess
+        exact = actual == guess
         common = sum((Counter(actual) & Counter(guess)).values())
-        f1 += 2 * common / (len(actual) + len(guess)) if actual or guess else 1.
-    return {'exact_match': 100 * exact / len(rows), 'f1': 100 * f1 / len(rows)}
+        f1 = 2 * common / (len(actual) + len(guess)) if actual or guess else 1.
+        values.append((exact, f1))
+    result = {'exact_match': 100 * sum(em for em, _ in values) / len(rows),
+              'f1': 100 * sum(f1 for _, f1 in values) / len(rows)}
+    if groups is not None:
+        result['groups'] = {}
+        for group in sorted(set(groups)):
+            selected = [v for g, v in zip(groups, values, strict=True) if g == group]
+            result['groups'][group] = {'examples': len(selected),
+                                       'exact_match': 100 * sum(em for em, _ in selected) / len(selected),
+                                       'f1': 100 * sum(f1 for _, f1 in selected) / len(selected)}
+    return result
 
 
-def load_inputs(output):
+def load_qa_data(model=MODEL, model_revision=MODEL_REV):
     paths = {split: Path(hf_hub_download(DATASET, f'ViBiDLQA_{split}.csv', repo_type='dataset', revision=DATA_REV))
              for split in ('train', 'test')}
-    tokenizer = PhobertTokenizer.from_pretrained(MODEL, revision=MODEL_REV)
-    config = AutoConfig.from_pretrained(MODEL, revision=MODEL_REV)
+    tokenizer = PhobertTokenizer.from_pretrained(model, revision=model_revision)
+    config = AutoConfig.from_pretrained(model, revision=model_revision)
     vocab = tokenizer.get_vocab().values()
     if (min(vocab) < 0 or max(vocab) >= config.vocab_size or
             (tokenizer.bos_token_id, tokenizer.pad_token_id, tokenizer.eos_token_id) != (0, 1, 2)):
@@ -147,29 +157,59 @@ def load_inputs(output):
     encoded = {name: encode_rows(rows, tokenizer) for name, rows in
                (('train', train), ('dev', dev), ('test', raw_test))}
     features = {name: make_features(rows, train=name == 'train') for name, rows in encoded.items()}
-    paired, anchors = calibration_pairs(encoded['train'], SEED)
-    if any(not (0 <= target < len(ids) == len(positions)) or
-           min(positions) < 0 or max(positions) >= config.max_position_embeddings
-           for windows in paired.values() for ids, positions, target in windows):
-        raise ValueError('Calibration positions do not fit the inputs or the PhoBERT position embeddings')
     coverage = {name: {'examples': len(rows), 'matched_answers': sum(bool(row['spans']) for row in rows),
                        'covered_answers': features[name][2], 'features': len(features[name][0])}
                 for name, rows in encoded.items()}
     overlap = {compact(row['context']) for row in train} & {compact(row['context']) for row in raw_test}
-    manifest = {'model': MODEL, 'model_revision': MODEL_REV, 'dataset': DATASET, 'dataset_revision': DATA_REV,
+    manifest = {'model': model, 'model_revision': model_revision, 'dataset': DATASET, 'dataset_revision': DATA_REV,
                 'dataset_sha256': {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in paths.items()},
                 'target_flops': FLOPS, 'flops_reference_tokens': 256, 'lambda': LAMBDA, 'seed': SEED,
                 'split_coverage': coverage, 'train_test_shared_contexts': len(overlap),
                 'tokenizer': type(tokenizer).__name__, 'tokenizer_max_id': max(vocab),
                 'torch': torch.__version__}
+    print('Input audit:', json.dumps(coverage), flush=True)
+    return encoded, features, train, config, manifest
+
+
+def load_inputs(output):
+    encoded, features, _, config, manifest = load_qa_data()
+    paired, anchors = calibration_pairs(encoded['train'], SEED)
+    if any(not (0 <= target < len(ids) == len(positions)) or
+           min(positions) < 0 or max(positions) >= config.max_position_embeddings
+           for windows in paired.values() for ids, positions, target in windows):
+        raise ValueError('Calibration positions do not fit the inputs or the PhoBERT position embeddings')
     save(output/'manifest.json', manifest)
     save(output/'calibration_anchors.json', anchors)
-    print('Input audit:', json.dumps(coverage), flush=True)
     return paired, encoded, features
 
 
-def fresh():
-    return AutoModelForQuestionAnswering.from_pretrained(MODEL, revision=MODEL_REV, attn_implementation='eager')
+def fresh(model=MODEL, model_revision=MODEL_REV):
+    return AutoModelForQuestionAnswering.from_pretrained(model, revision=model_revision, attn_implementation='eager')
+
+
+def finetune(model, masks, datasets, rows, features, directory, groups=None):
+    architecture(model).prune(*masks)
+    args = TrainingArguments(
+        output_dir=str(directory), learning_rate=2e-5, num_train_epochs=3,
+        per_device_train_batch_size=8, gradient_accumulation_steps=4,
+        per_device_eval_batch_size=16, seed=SEED, data_seed=SEED,
+        fp16=True, eval_strategy='epoch', save_strategy='epoch',
+        save_total_limit=1, save_only_model=True, load_best_model_at_end=True,
+        metric_for_best_model='eval_f1', greater_is_better=True, report_to='none',
+    )
+
+    def dev_metrics(prediction):
+        return score(*prediction.predictions[:2], rows['dev'], features['dev'][1])
+
+    trainer = Trainer(model=model, args=args, train_dataset=datasets['train'],
+                      eval_dataset=datasets['dev'], data_collator=default_data_collator,
+                      compute_metrics=dev_metrics)
+    trainer.train()
+    dev = trainer.evaluate()
+    trainer.compute_metrics = None
+    prediction = trainer.predict(datasets['test'])
+    test = score(*prediction.predictions[:2], rows['test'], features['test'][1], groups=groups)
+    return {'dev': dev, 'test': test}
 
 
 def run(output):
@@ -200,30 +240,10 @@ def run(output):
         print(f'Fine-tuning {key}', flush=True)
         set_seed(SEED)
         model = fresh()
-        architecture(model).prune(head_mask, ffn_mask)
-        args = TrainingArguments(
-            output_dir=str(output/key), learning_rate=2e-5, num_train_epochs=3,
-            per_device_train_batch_size=8, gradient_accumulation_steps=4,
-            per_device_eval_batch_size=16, seed=SEED, data_seed=SEED,
-            fp16=True, eval_strategy='epoch', save_strategy='epoch',
-            save_total_limit=1, save_only_model=True, load_best_model_at_end=True,
-            metric_for_best_model='eval_f1', greater_is_better=True, report_to='none',
-        )
-
-        def dev_metrics(prediction):
-            return score(*prediction.predictions[:2], rows['dev'], features['dev'][1])
-
-        trainer = Trainer(model=model, args=args, train_dataset=datasets['train'],
-                          eval_dataset=datasets['dev'], data_collator=default_data_collator,
-                          compute_metrics=dev_metrics)
-        trainer.train()
-        results[key]['dev'] = trainer.evaluate()
-        trainer.compute_metrics = None
-        prediction = trainer.predict(datasets['test'])
-        results[key]['test'] = score(*prediction.predictions[:2], rows['test'], features['test'][1])
+        results[key].update(finetune(model, (head_mask, ffn_mask), datasets, rows, features, output/key))
         save(output/'results.json', results)
         print(f'Finished {key}: {results[key]["test"]}', flush=True)
-        del trainer, model, prediction
+        del model
         gc.collect()
         torch.cuda.empty_cache()
 
