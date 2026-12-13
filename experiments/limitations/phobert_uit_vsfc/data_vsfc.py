@@ -1,0 +1,113 @@
+"""Load the official UIT-VSFC splits and select calibration sentences."""
+from collections import Counter, defaultdict
+import random
+
+from datasets import load_dataset
+from huggingface_hub import hf_hub_download
+import numpy as np
+from transformers import PhobertTokenizer
+
+from data import COUNTS, compact, segment
+
+
+DATASET = 'uitnlp/vietnamese_students_feedback'
+REVISION = '2d76906157232f87e9883fa37ebfc91ffdee1f83'
+SPLITS = {'train': 11426, 'validation': 1583, 'test': 3166}
+LABELS = ('negative', 'neutral', 'positive')
+GROUPS = ('short', 'medium', 'long')
+
+
+def load_inputs(model, revision):
+    paths = {split: hf_hub_download(DATASET, f'default/{split}/0000.parquet',
+                                    repo_type='dataset', revision=REVISION) for split in SPLITS}
+    raw = load_dataset('parquet', data_files=paths)
+    tokenizer = PhobertTokenizer.from_pretrained(model, revision=revision)
+    if (tokenizer.bos_token_id, tokenizer.pad_token_id, tokenizer.eos_token_id) != (0, 1, 2):
+        raise ValueError('Unexpected PhoBERT special token IDs')
+    if {split: len(rows) for split, rows in raw.items()} != SPLITS:
+        raise ValueError('Unexpected UIT-VSFC split sizes')
+
+    def encode(batch):
+        return {'pieces': [tokenizer.encode(segment(text), add_special_tokens=False, verbose=False)
+                           for text in batch['sentence']]}
+
+    raw = raw.map(encode, batched=True)
+    if any(set(rows['sentiment']) != set(range(len(LABELS))) for rows in raw.values()):
+        raise ValueError('Unexpected UIT-VSFC sentiment labels')
+    return raw
+
+
+def window(pieces, anchor, length, *, aligned_start=None):
+    room = length - 2
+    start = max(0, min(anchor - room // 2, len(pieces) - room))
+    content = pieces[start:start + room]
+    padding = length - len(content) - 2
+    offset = 0 if aligned_start is None else start - aligned_start
+    end_position = 3 + len(content) if aligned_start is None else 3 + min(len(pieces), 254)
+    return ([0, *content, 2, *([1] * padding)],
+            [2, *range(3 + offset, 3 + offset + len(content)), end_position, *([1] * padding)],
+            1 + anchor - start)
+
+
+def calibration(raw_train, seed):
+    unique = {}
+    for row_id, row in enumerate(raw_train):
+        if row['pieces']:
+            unique.setdefault(compact(row['sentence']), (row_id, row['pieces']))
+    pool = list(unique.values())
+    rng = random.Random(seed)
+    rng.shuffle(pool)
+    pool.sort(key=lambda item: len(item[1]) <= 126)
+    chosen = pool[:max(COUNTS)]
+    examples = {128: [], 256: []}
+    anchors = []
+    for row_id, pieces in chosen:
+        anchor = random.Random(f'{seed}:{row_id}').randrange(len(pieces))
+        wide_start = max(0, min(anchor - 127, len(pieces) - 254))
+        examples[128].append(window(pieces, anchor, 128, aligned_start=wide_start))
+        examples[256].append(window(pieces, anchor, 256))
+        anchors.append({'train_row': row_id, 'target_token': anchor, 'sentence_tokens': len(pieces)})
+    if len(anchors) != max(COUNTS):
+        raise ValueError('Insufficient distinct training sentences')
+    for narrow, wide in zip(examples[128], examples[256], strict=True):
+        assert narrow[0][narrow[2]] == wide[0][wide[2]]
+        assert narrow[1][narrow[2]] == wide[1][wide[2]]
+    return pool, examples, anchors
+
+
+def sampling(pool, strategy, seed, bounds):
+    rng = random.Random(seed)
+    groups = defaultdict(list)
+    for item in pool:
+        groups[length_group(len(item[1]), bounds)].append(item)
+    if not all(groups[name] for name in GROUPS):
+        raise ValueError('Expected three nonempty sentence-length groups')
+    if strategy == 'random':
+        chosen = rng.sample(pool, max(COUNTS))
+    else:
+        weights = {name: .75 * len(groups[name]) / len(pool) + .25 / len(GROUPS) for name in GROUPS}
+        for bucket in groups.values():
+            rng.shuffle(bucket)
+        chosen, used = [], Counter()
+        for count in COUNTS:
+            while len(chosen) < count:
+                group = max((name for name in GROUPS if used[name] < len(groups[name])),
+                            key=lambda name: count * weights[name] - used[name])
+                chosen.append(groups[group][used[group]])
+                used[group] += 1
+    examples, anchors = [], []
+    for row_id, pieces in chosen:
+        position = random.Random(f'{seed}:{row_id}').randrange(len(pieces))
+        examples.append(window(pieces, position, 256))
+        anchors.append({'train_row': row_id, 'target_token': position, 'sentence_tokens': len(pieces),
+                        'group': length_group(len(pieces), bounds)})
+    counts = {count: dict(Counter(a['group'] for a in anchors[:count])) for count in COUNTS}
+    return examples, anchors, counts
+
+
+def length_bounds(pool):
+    return [int(value) for value in np.quantile([len(pieces) for _, pieces in pool], [1 / 3, 2 / 3])]
+
+
+def length_group(size, bounds):
+    return GROUPS[sum(size > bound for bound in bounds)]

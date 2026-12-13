@@ -39,17 +39,20 @@ def run(output, checkpoint):
     anchors_path = output / 'calibration_anchors.json'
     save(anchors_path, json.loads(anchors_path.read_text())[:COUNT])
 
-    model = architecture(fresh(*checkpoint).cuda())
-    collect(model, examples[:8])
+    profile(architecture(fresh(*checkpoint).cuda()), examples, output, manifest)
+
+
+def profile(model, examples, output, manifest, *, padded=False):
+    collect(model, examples[:8], padded=padded)
     torch.cuda.synchronize()
     config = model.model_config
     manifest.update({'gpu': torch.cuda.get_device_name(0), 'cpu': platform.processor(),
                      'cpu_threads': torch.get_num_threads(), 'dtype': str(model.model.dtype),
-                     'calibration_input_tokens': LENGTH, 'calibration_anchors': COUNT,
+                     'calibration_input_tokens': len(examples[0][0]), 'calibration_anchors': len(examples),
                      'repeats': REPEATS, 'warmup_examples': 8,
                      'layers': config['layer_num'], 'ffn_neurons_per_layer': config['d_ffn'],
                      'attention_heads_per_layer': config['head_num']})
-    save(manifest_path, manifest)
+    save(output / 'manifest.json', manifest)
 
     trials = []
     for index in range(REPEATS):
@@ -67,9 +70,9 @@ def run(output, checkpoint):
         torch.cuda.reset_peak_memory_stats()
         with phase('pruning_total'):
             with phase('activation_collection'):
-                heads, neurons = collect(model, examples)
+                heads, neurons = collect(model, examples, padded=padded)
                 torch.cuda.synchronize()
-            masks, details = make_recipe(config, heads, neurons, COUNT, phase=phase, report_similarity=False)
+            masks, details = make_recipe(config, heads, neurons, len(examples), phase=phase, report_similarity=False)
         seconds['head_similarity_and_dimension_mapping'] = seconds.pop('head_similarity_and_linkage') - seconds['head_linkage']
         trial = {'seconds': dict(seconds), 'actual_flops': details['actual_flops'],
                  'peak_vram_allocated_mib': torch.cuda.max_memory_allocated() / MIB,

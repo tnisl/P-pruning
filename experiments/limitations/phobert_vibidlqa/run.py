@@ -47,7 +47,7 @@ def architecture(model):
 
 
 @torch.inference_mode()
-def collect(arch, examples):
+def collect(arch, examples, *, padded=False):
     model = arch.model.eval()
     layers = arch.model_config['layer_num']
     heads, neurons, hooks = [[] for _ in range(layers)], [[] for _ in range(layers)], []
@@ -66,7 +66,8 @@ def collect(arch, examples):
             ids, positions, targets = (
                 torch.tensor(column, device=model.device) for column in zip(*examples[start:start + 8], strict=True)
             )
-            model.roberta(input_ids=ids, position_ids=positions)
+            attention_mask = ids.ne(model.config.pad_token_id) if padded else None
+            model.roberta(input_ids=ids, position_ids=positions, attention_mask=attention_mask)
     finally:
         for hook in hooks:
             hook.remove()
