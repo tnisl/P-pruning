@@ -21,7 +21,9 @@ from transformers import (
 LIMITATIONS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(LIMITATIONS / name) for name in ('phobert_vibidlqa', 'phobert_vibidlqa_profile')]
 from data import COUNTS
-from data_vsfc import DATASET, GROUPS, LABELS, REVISION, calibration, length_bounds, length_group, load_inputs, sampling
+from data_vsfc import (
+    DATASET, GROUPS, LABELS, REVISION, STRATEGIES, TOPICS, calibration, length_bounds, length_group, load_inputs, sampling,
+)
 from run import FLOPS, LAMBDA, SEED, architecture, collect, make_recipe, save
 from run_profile import MODELS, profile
 
@@ -59,7 +61,7 @@ def metrics(logits, labels):
                                       average='macro', zero_division=0)}
 
 
-def train(checkpoint, mask, data, test_groups, output):
+def train(checkpoint, mask, data, test_groups, group_names, output):
     set_seed(SEED)
     model = fresh(checkpoint)
     if mask is not None:
@@ -74,24 +76,30 @@ def train(checkpoint, mask, data, test_groups, output):
     trainer = Trainer(model=model, args=args, train_dataset=data['train'], eval_dataset=data['validation'],
                       data_collator=default_data_collator,
                       compute_metrics=lambda p: metrics(p.predictions, p.label_ids))
-    trainer.train()
+    train_runtime = trainer.train().metrics['train_runtime']
     dev = trainer.evaluate()
     test = trainer.predict(data['test'])
     scores = metrics(test.predictions, test.label_ids)
-    for group in GROUPS:
+    for group in group_names:
         keep = test_groups == group
         if keep.any():
             scores[group] = {'examples': int(keep.sum()), **metrics(test.predictions[keep], test.label_ids[keep])}
-    return {'dev': dev, 'test': scores}
+    return {'dev': dev, 'test': scores, 'train_runtime_seconds': train_runtime}
 
 
-def worker(size, output, phase, audit_only):
+def worker(size, output, phase, audit_only, strategy_filter, topic_sampling):
     output.mkdir(parents=True, exist_ok=True)
     model_name, model_revision = MODELS[size]
     raw = load_inputs(*TOKENIZER)
     pool, paired, anchors = calibration(raw['train'], SEED)
     bounds = length_bounds(pool)
-    variants = {strategy: sampling(pool, strategy, SEED, bounds) for strategy in ('random', 'light')}
+    strategies = (strategy_filter,) if strategy_filter else STRATEGIES
+    topics = raw['train']['topic'] if topic_sampling else None
+    group_names, counts = (TOPICS, (200,)) if topic_sampling else (GROUPS, COUNTS)
+    if topic_sampling:
+        strategies = ('balanced', 'light')
+    variants = {strategy: sampling(pool, strategy, SEED, bounds, topics=topics, counts=counts)
+                for strategy in strategies}
     manifest = {'model': model_name, 'model_revision': model_revision, 'dataset': DATASET,
                 'dataset_revision': REVISION, 'task': 'sentiment', 'label_names': LABELS, 'seed': SEED,
                 'weights_source': WEIGHTS[size][0], 'weights_revision': WEIGHTS[size][1],
@@ -103,6 +111,8 @@ def worker(size, output, phase, audit_only):
                 'split_label_counts': {s: Counter(d['sentiment']) for s, d in raw.items()},
                 'longer_than_128': {n: sum(a['sentence_tokens'] > 126 for a in anchors[:n]) for n in COUNTS},
                 'max_train_sentence_tokens': max(len(p) for _, p in pool),
+                'sampling_group': 'topic' if topic_sampling else 'length',
+                'topic_pool': Counter(TOPICS[topics[i]] for i, _ in pool) if topic_sampling else None,
                 'sampling_quotas': {k: v[2] for k, v in variants.items()},
                 'finetune': {'epochs': 3, 'learning_rate': 2e-5, 'effective_batch': 32, 'input_tokens': 256}}
     save(output / 'input_manifest.json', manifest)
@@ -131,11 +141,12 @@ def worker(size, output, phase, audit_only):
     else:
         for strategy, (examples, _, _) in variants.items():
             activations = collect(model, examples, padded=True)
-            for count in COUNTS:
+            for count in counts:
                 key = f'{strategy}_{count}'
                 masks[key], results[key] = make_recipe(model.model_config, *activations, count)
             del activations
-        masks['dense'], results['dense'] = None, {'actual_flops': 1.0}
+        if strategy_filter is None and not topic_sampling:
+            masks['dense'], results['dense'] = None, {'actual_flops': 1.0}
     del model
     gc.collect()
     torch.cuda.empty_cache()
@@ -147,12 +158,13 @@ def worker(size, output, phase, audit_only):
                 'attention_mask': [1] * (len(tokens) + 2) + [0] * padding,
                 'labels': row['sentiment']}
 
-    groups = np.array([length_group(len(tokens), bounds) for tokens in raw['test']['pieces']])
+    groups = (np.array([TOPICS[label] for label in raw['test']['topic']]) if topic_sampling else
+              np.array([length_group(len(tokens), bounds) for tokens in raw['test']['pieces']]))
     data = raw.map(features, remove_columns=raw['train'].column_names)
     save(output / 'results.json', results)
     for key, mask in masks.items():
         print(f'{size}: fine-tuning {key}', flush=True)
-        results[key].update(train(checkpoint, mask, data, groups, output / 'checkpoints' / key))
+        results[key].update(train(checkpoint, mask, data, groups, group_names, output / 'checkpoints' / key))
         save(output / 'results.json', results)
         # The notebook archives metrics and calibration masks, not fine-tuned checkpoints.
         shutil.rmtree(output / 'checkpoints' / key)
@@ -190,10 +202,16 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--model', choices=MODELS)
     parser.add_argument('--phase', choices=('profile', 'train'), default='train')
+    parser.add_argument('--strategy', choices=STRATEGIES, help='Run one Limit 3 strategy for PhoBERT-base')
+    parser.add_argument('--topic-sampling', action='store_true', help='Run balanced and light topic sampling at 200')
     parser.add_argument('--audit-only', action='store_true')
     args = parser.parse_args()
+    if args.strategy and (args.model != 'base' or args.phase != 'train'):
+        parser.error('--strategy requires --model base and the train phase')
+    if args.topic_sampling and (args.model != 'base' or args.phase != 'train' or args.strategy):
+        parser.error('--topic-sampling requires --model base and the train phase')
     if args.model:
-        worker(args.model, args.output / args.model, args.phase, args.audit_only)
+        worker(args.model, args.output / args.model, args.phase, args.audit_only, args.strategy, args.topic_sampling)
     elif args.audit_only:
         parser.error('--audit-only requires --model')
     else:

@@ -15,6 +15,8 @@ REVISION = '2d76906157232f87e9883fa37ebfc91ffdee1f83'
 SPLITS = {'train': 11426, 'validation': 1583, 'test': 3166}
 LABELS = ('negative', 'neutral', 'positive')
 GROUPS = ('short', 'medium', 'long')
+TOPICS = ('lecturer', 'training_program', 'facility', 'others')
+STRATEGIES = ('random', 'balanced', 'light')
 
 
 def load_inputs(model, revision):
@@ -75,34 +77,41 @@ def calibration(raw_train, seed):
     return pool, examples, anchors
 
 
-def sampling(pool, strategy, seed, bounds):
+def sampling(pool, strategy, seed, bounds, *, topics=None, counts=COUNTS):
     rng = random.Random(seed)
     groups = defaultdict(list)
+    names = GROUPS if topics is None else TOPICS
+
+    def group(row_id, pieces):
+        return length_group(len(pieces), bounds) if topics is None else TOPICS[topics[row_id]]
+
     for item in pool:
-        groups[length_group(len(item[1]), bounds)].append(item)
-    if not all(groups[name] for name in GROUPS):
-        raise ValueError('Expected three nonempty sentence-length groups')
+        groups[group(*item)].append(item)
+    if not all(groups[name] for name in names):
+        raise ValueError('Expected all calibration groups to be nonempty')
     if strategy == 'random':
-        chosen = rng.sample(pool, max(COUNTS))
+        chosen = rng.sample(pool, max(counts))
     else:
-        weights = {name: .75 * len(groups[name]) / len(pool) + .25 / len(GROUPS) for name in GROUPS}
+        uniform = {'balanced': 1, 'light': .25}[strategy]
+        weights = {name: (1 - uniform) * len(groups[name]) / len(pool) + uniform / len(names)
+                   for name in names}
         for bucket in groups.values():
             rng.shuffle(bucket)
         chosen, used = [], Counter()
-        for count in COUNTS:
+        for count in counts:
             while len(chosen) < count:
-                group = max((name for name in GROUPS if used[name] < len(groups[name])),
-                            key=lambda name: count * weights[name] - used[name])
-                chosen.append(groups[group][used[group]])
-                used[group] += 1
+                name = max((name for name in names if used[name] < len(groups[name])),
+                           key=lambda name: count * weights[name] - used[name])
+                chosen.append(groups[name][used[name]])
+                used[name] += 1
     examples, anchors = [], []
     for row_id, pieces in chosen:
         position = random.Random(f'{seed}:{row_id}').randrange(len(pieces))
         examples.append(window(pieces, position, 256))
         anchors.append({'train_row': row_id, 'target_token': position, 'sentence_tokens': len(pieces),
-                        'group': length_group(len(pieces), bounds)})
-    counts = {count: dict(Counter(a['group'] for a in anchors[:count])) for count in COUNTS}
-    return examples, anchors, counts
+                        'group': group(row_id, pieces)})
+    quotas = {count: dict(Counter(a['group'] for a in anchors[:count])) for count in counts}
+    return examples, anchors, quotas
 
 
 def length_bounds(pool):

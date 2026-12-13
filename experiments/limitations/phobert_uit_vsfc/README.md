@@ -6,7 +6,7 @@ Ba thực nghiệm dùng các split train, validation và test chính thức, v�
 |---|---|
 | Limit 1 | PhoBERT-base và PhoBERT-large, 256 token đầu vào, cùng 200 token đích, 3 lượt đo sau làm nóng trên cùng GPU. |
 | Limit 2 | PhoBERT-large, 128/256 token đầu vào × 200/400 token đích. Cùng vị trí calibration, ưu tiên các câu vượt 128 token rồi lấy mẫu ngẫu nhiên từ các câu còn lại. Padding được che bằng attention mask. Kiểm tra tập train với tokenizer PhoBERT cho thấy chỉ một câu vượt cửa sổ 128 token. |
-| Limit 3 | PhoBERT-base, ngẫu nhiên và phân tầng nhẹ ở 200/400 token đích, cùng đối chứng dense 100% FLOPs. Ba nhóm ngắn, vừa và dài dựa trên hai phân vị độ dài BPE trong pool train. Phân tầng nhẹ pha 75% tỷ lệ thực và 25% chia đều. |
+| Limit 3 | PhoBERT-base, ngẫu nhiên, phân tầng đều và phân tầng nhẹ ở 200/400 token đích, cùng đối chứng dense 100% FLOPs. Ba nhóm ngắn, vừa và dài dựa trên hai phân vị độ dài BPE trong pool train. Phân tầng đều lấy gần bằng nhau giữa ba nhóm. Phân tầng nhẹ pha 75% tỷ lệ thực và 25% chia đều. |
 
 Từ thư mục gốc repo, dùng môi trường Linux có PyTorch hỗ trợ CUDA.
 
@@ -15,6 +15,45 @@ python -m pip install -r experiments/limitations/phobert_vibidlqa/requirements.t
 python experiments/limitations/phobert_uit_vsfc/run_vsfc.py --output /tmp/phobert-uit-vsfc
 ```
 
+Chạy riêng hai cấu hình phân tầng theo topic với 200 token calibration mỗi lượt. Phân tầng đều chọn ngẫu nhiên 50 câu trên mỗi chủ đề. Phân tầng nhẹ dùng 75% tỷ lệ của pool train và 25% chia đều trên bốn chủ đề. Mô hình vẫn dự đoán nhãn cảm xúc.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python experiments/limitations/phobert_uit_vsfc/run_vsfc.py --model base --topic-sampling --output /tmp/phobert-uit-vsfc-topic
+```
+
 Notebook chạy profiling tuần tự trên GPU đầu tiên để đo thời gian riêng từng mô hình, rồi chạy hai nhánh fine-tune song song nếu có hai GPU hoặc lần lượt nếu có một GPU. Mỗi mô hình có thư mục kết quả riêng với manifest, vị trí calibration và các chỉ số theo lượt.
 
 Runner kiểm tra SHA-256 của trọng số tải về theo các revision VinAI dùng trong thực nghiệm ViBidLQA. Hai bản sao công khai có cùng trọng số và cấu hình với các checkpoint đó. Hai bản PhoBERT cũng dùng chung vocabulary và mã BPE. [Nguồn tải base](https://huggingface.co/QuangDuy/phobert_up/tree/8144f02e6bc7335c804a26da5e42ce01405e67f5) · [Nguồn tải large và tokenizer](https://huggingface.co/Henryy2510/phobert-large/tree/2231a676c35733e90a1c5dc29d08475c2a66c63b)
+
+## Kết quả Limit 1 và 2
+
+Notebook v2 hoàn tất sau **1 giờ 53 phút 37 giây**, tính đến lúc xuất notebook. Tổng này bao gồm toàn bộ các bước của phiên. [Kaggle v2](https://www.kaggle.com/code/lctrnnguynkhi/p-pruning-phobert-uit-vsfc-topic-sampling-200/output?scriptVersionId=382120837) · [Vị trí calibration](results/v2/paired_calibration_anchors.json)
+
+### Limit 1
+
+Thời gian từng bước là trung vị của ba lượt trên Tesla T4. VRAM là đỉnh cấp phát.
+
+| Chỉ số | PhoBERT-base | PhoBERT-large |
+|---|---:|---:|
+| Tạo mask (giây) | 39,87 | 132,18 |
+| Thu activation (giây) | 2,67 | 8,99 |
+| Cosine và ghép chiều attention head (giây) | 23,67 | 85,09 |
+| Phân cụm attention head (ms) | 5,40 | 10,99 |
+| Cosine neuron FFN (giây) | 0,74 | 2,49 |
+| Phân cụm neuron FFN (giây) | 5,94 | 22,37 |
+| Tìm ngưỡng và tạo mask (giây) | 6,60 | 13,52 |
+| FLOPs giữ lại | 59,38% | 59,86% |
+| VRAM đỉnh cấp phát (MiB) | 638,66 | 1.570,42 |
+
+PhoBERT-large mất **3,32 lần** thời gian tạo mask. [JSON của base](results/v2/limit1/base/results.json) · [JSON của large](results/v2/limit1/large/results.json)
+
+### Limit 2
+
+| Đầu vào / token đích | FLOPs giữ lại | Dev accuracy | Dev macro-F1 | Test accuracy | Test macro-F1 | Fine-tune (phút:giây) |
+|---|---:|---:|---:|---:|---:|---:|
+| 128 / 200 | 59,57% | 94,76% | 84,50 | 93,78% | 83,30 | 21:46 |
+| 128 / 400 | 59,85% | 95,33% | 86,08 | 93,65% | 82,27 | 21:39 |
+| 256 / 200 | 59,86% | 94,95% | 85,59 | 93,59% | 82,42 | 21:30 |
+| 256 / 400 | 59,86% | 95,33% | 86,11 | 93,81% | 82,55 | 21:41 |
+
+Tổng thời gian fine-tune theo `train_runtime` là **1 giờ 26 phút 36 giây**. Chỉ một câu calibration chứa thêm nội dung thực khi tăng đầu vào từ 128 lên 256 token, nên phép so sánh có rất ít dữ liệu để đánh giá ảnh hưởng của context dài. [JSON kết quả](results/v2/limit2/results.json)

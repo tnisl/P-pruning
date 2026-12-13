@@ -1,0 +1,95 @@
+{
+  "model": "vinai/phobert-large",
+  "model_revision": "70e2cfcd3cce29c970aee4954ea34a32bb30afdc",
+  "dataset": "uitnlp/vietnamese_students_feedback",
+  "dataset_revision": "2d76906157232f87e9883fa37ebfc91ffdee1f83",
+  "task": "sentiment",
+  "label_names": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "seed": 2024,
+  "weights_source": "Henryy2510/phobert-large",
+  "weights_revision": "2231a676c35733e90a1c5dc29d08475c2a66c63b",
+  "weights_sha256": "4be3329449abd3a6865d7936625f1474187b15b59a67c2fecb5a639226a94d6f",
+  "tokenizer_source": "Henryy2510/phobert-large",
+  "tokenizer_revision": "2231a676c35733e90a1c5dc29d08475c2a66c63b",
+  "target_flops": 0.6,
+  "flops_reference_tokens": 256,
+  "lambda": 5,
+  "length_bounds_bpe_tokens": [
+    7,
+    12
+  ],
+  "length_pool": {
+    "long": 3478,
+    "short": 4304,
+    "medium": 3643
+  },
+  "split_label_counts": {
+    "train": {
+      "2": 5643,
+      "0": 5325,
+      "1": 458
+    },
+    "validation": {
+      "0": 705,
+      "2": 805,
+      "1": 73
+    },
+    "test": {
+      "2": 1590,
+      "0": 1409,
+      "1": 167
+    }
+  },
+  "longer_than_128": {
+    "200": 1,
+    "400": 1
+  },
+  "max_train_sentence_tokens": 129,
+  "sampling_quotas": {
+    "random": {
+      "200": {
+        "medium": 70,
+        "short": 65,
+        "long": 65
+      },
+      "400": {
+        "medium": 136,
+        "short": 139,
+        "long": 125
+      }
+    },
+    "light": {
+      "200": {
+        "short": 73,
+        "medium": 65,
+        "long": 62
+      },
+      "400": {
+        "short": 146,
+        "medium": 129,
+        "long": 125
+      }
+    }
+  },
+  "finetune": {
+    "epochs": 3,
+    "learning_rate": 2e-05,
+    "effective_batch": 32,
+    "input_tokens": 256
+  },
+  "gpu": "Tesla T4",
+  "cpu": "x86_64",
+  "cpu_threads": 4,
+  "dtype": "torch.float32",
+  "calibration_input_tokens": 256,
+  "calibration_anchors": 200,
+  "repeats": 3,
+  "warmup_examples": 8,
+  "layers": 24,
+  "ffn_neurons_per_layer": 4096,
+  "attention_heads_per_layer": 16
+}
