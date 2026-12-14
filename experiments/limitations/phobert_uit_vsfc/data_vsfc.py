@@ -77,13 +77,14 @@ def calibration(raw_train, seed):
     return pool, examples, anchors
 
 
-def sampling(pool, strategy, seed, bounds, *, topics=None, counts=COUNTS):
+def sampling(pool, strategy, seed, bounds, *, names=GROUPS, row_groups=None, counts=COUNTS):
     rng = random.Random(seed)
     groups = defaultdict(list)
-    names = GROUPS if topics is None else TOPICS
 
     def group(row_id, pieces):
-        return length_group(len(pieces), bounds) if topics is None else TOPICS[topics[row_id]]
+        if row_groups is None:
+            return length_group(len(pieces), bounds)
+        return names[row_groups[row_id]]
 
     for item in pool:
         groups[group(*item)].append(item)

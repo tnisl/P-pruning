@@ -21,6 +21,12 @@ Chạy riêng hai cấu hình phân tầng theo topic với 200 token calibratio
 CUDA_VISIBLE_DEVICES=0 python experiments/limitations/phobert_uit_vsfc/run_vsfc.py --model base --topic-sampling --output /tmp/phobert-uit-vsfc-topic
 ```
 
+Chạy Limit 3 với phân tầng nhẹ theo nhãn cảm xúc trên PhoBERT-base. Quota 200 token đích kết hợp 75% tỷ lệ nhãn trong pool train và 25% chia đều giữa ba nhãn. Mỗi câu được chọn đóng góp một token đích. Báo cáo test gồm accuracy, macro-F1 và F1 của từng nhãn.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python experiments/limitations/phobert_uit_vsfc/run_vsfc.py --model base --sentiment-sampling --output /tmp/phobert-uit-vsfc-sentiment
+```
+
 Notebook chạy profiling tuần tự trên GPU đầu tiên để đo thời gian riêng từng mô hình, rồi chạy hai nhánh fine-tune song song nếu có hai GPU hoặc lần lượt nếu có một GPU. Mỗi mô hình có thư mục kết quả riêng với manifest, vị trí calibration và các chỉ số theo lượt.
 
 Runner kiểm tra SHA-256 của trọng số tải về theo các revision VinAI dùng trong thực nghiệm ViBidLQA. Hai bản sao công khai có cùng trọng số và cấu hình với các checkpoint đó. Hai bản PhoBERT cũng dùng chung vocabulary và mã BPE. [Nguồn tải base](https://huggingface.co/QuangDuy/phobert_up/tree/8144f02e6bc7335c804a26da5e42ce01405e67f5) · [Nguồn tải large và tokenizer](https://huggingface.co/Henryy2510/phobert-large/tree/2231a676c35733e90a1c5dc29d08475c2a66c63b)

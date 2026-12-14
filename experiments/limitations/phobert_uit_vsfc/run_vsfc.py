@@ -80,25 +80,35 @@ def train(checkpoint, mask, data, test_groups, group_names, output):
     dev = trainer.evaluate()
     test = trainer.predict(data['test'])
     scores = metrics(test.predictions, test.label_ids)
-    for group in group_names:
-        keep = test_groups == group
-        if keep.any():
-            scores[group] = {'examples': int(keep.sum()), **metrics(test.predictions[keep], test.label_ids[keep])}
+    if group_names == LABELS:
+        class_f1 = f1_score(test.label_ids, test.predictions.argmax(axis=-1),
+                            labels=list(range(len(LABELS))), average=None, zero_division=0)
+        scores['f1_by_sentiment'] = {name: 100 * score for name, score in zip(LABELS, class_f1, strict=True)}
+    else:
+        for group in group_names:
+            keep = test_groups == group
+            if keep.any():
+                scores[group] = {'examples': int(keep.sum()), **metrics(test.predictions[keep], test.label_ids[keep])}
     return {'dev': dev, 'test': scores, 'train_runtime_seconds': train_runtime}
 
 
-def worker(size, output, phase, audit_only, strategy_filter, topic_sampling):
+def worker(size, output, phase, audit_only, strategy_filter, sampling_group):
     output.mkdir(parents=True, exist_ok=True)
     model_name, model_revision = MODELS[size]
     raw = load_inputs(*TOKENIZER)
     pool, paired, anchors = calibration(raw['train'], SEED)
     bounds = length_bounds(pool)
     strategies = (strategy_filter,) if strategy_filter else STRATEGIES
-    topics = raw['train']['topic'] if topic_sampling else None
-    group_names, counts = (TOPICS, (200,)) if topic_sampling else (GROUPS, COUNTS)
-    if topic_sampling:
+    group_names, counts, row_groups = GROUPS, COUNTS, None
+    if sampling_group == 'topic':
+        group_names, counts, row_groups = TOPICS, (200,), raw['train']['topic']
         strategies = ('balanced', 'light')
-    variants = {strategy: sampling(pool, strategy, SEED, bounds, topics=topics, counts=counts)
+    elif sampling_group == 'sentiment':
+        group_names, counts, row_groups = LABELS, (200,), raw['train']['sentiment']
+        strategies = ('light',)
+    group_pool = Counter(group_names[row_groups[i]] for i, _ in pool) if row_groups is not None else None
+    variants = {strategy: sampling(pool, strategy, SEED, bounds, names=group_names,
+                                   row_groups=row_groups, counts=counts)
                 for strategy in strategies}
     manifest = {'model': model_name, 'model_revision': model_revision, 'dataset': DATASET,
                 'dataset_revision': REVISION, 'task': 'sentiment', 'label_names': LABELS, 'seed': SEED,
@@ -111,10 +121,12 @@ def worker(size, output, phase, audit_only, strategy_filter, topic_sampling):
                 'split_label_counts': {s: Counter(d['sentiment']) for s, d in raw.items()},
                 'longer_than_128': {n: sum(a['sentence_tokens'] > 126 for a in anchors[:n]) for n in COUNTS},
                 'max_train_sentence_tokens': max(len(p) for _, p in pool),
-                'sampling_group': 'topic' if topic_sampling else 'length',
-                'topic_pool': Counter(TOPICS[topics[i]] for i, _ in pool) if topic_sampling else None,
+                'sampling_group': sampling_group,
+                'topic_pool': group_pool if sampling_group == 'topic' else None,
                 'sampling_quotas': {k: v[2] for k, v in variants.items()},
                 'finetune': {'epochs': 3, 'learning_rate': 2e-5, 'effective_batch': 32, 'input_tokens': 256}}
+    if sampling_group == 'sentiment':
+        manifest['sentiment_pool'] = group_pool
     save(output / 'input_manifest.json', manifest)
     save(output / 'calibration_anchors.json', {'paired': anchors, **{k: v[1] for k, v in variants.items()}})
     print(json.dumps(manifest), flush=True)
@@ -145,7 +157,7 @@ def worker(size, output, phase, audit_only, strategy_filter, topic_sampling):
                 key = f'{strategy}_{count}'
                 masks[key], results[key] = make_recipe(model.model_config, *activations, count)
             del activations
-        if strategy_filter is None and not topic_sampling:
+        if strategy_filter is None and sampling_group == 'length':
             masks['dense'], results['dense'] = None, {'actual_flops': 1.0}
     del model
     gc.collect()
@@ -158,8 +170,11 @@ def worker(size, output, phase, audit_only, strategy_filter, topic_sampling):
                 'attention_mask': [1] * (len(tokens) + 2) + [0] * padding,
                 'labels': row['sentiment']}
 
-    groups = (np.array([TOPICS[label] for label in raw['test']['topic']]) if topic_sampling else
-              np.array([length_group(len(tokens), bounds) for tokens in raw['test']['pieces']]))
+    groups = None
+    if sampling_group == 'topic':
+        groups = np.array([TOPICS[label] for label in raw['test']['topic']])
+    elif sampling_group == 'length':
+        groups = np.array([length_group(len(tokens), bounds) for tokens in raw['test']['pieces']])
     data = raw.map(features, remove_columns=raw['train'].column_names)
     save(output / 'results.json', results)
     for key, mask in masks.items():
@@ -203,15 +218,20 @@ if __name__ == '__main__':
     parser.add_argument('--model', choices=MODELS)
     parser.add_argument('--phase', choices=('profile', 'train'), default='train')
     parser.add_argument('--strategy', choices=STRATEGIES, help='Run one Limit 3 strategy for PhoBERT-base')
-    parser.add_argument('--topic-sampling', action='store_true', help='Run balanced and light topic sampling at 200')
+    grouping = parser.add_mutually_exclusive_group()
+    grouping.add_argument('--topic-sampling', dest='sampling_group', action='store_const', const='topic',
+                          help='Run balanced and light topic sampling at 200')
+    grouping.add_argument('--sentiment-sampling', dest='sampling_group', action='store_const', const='sentiment',
+                          help='Run light sentiment sampling at 200')
+    parser.set_defaults(sampling_group='length')
     parser.add_argument('--audit-only', action='store_true')
     args = parser.parse_args()
     if args.strategy and (args.model != 'base' or args.phase != 'train'):
         parser.error('--strategy requires --model base and the train phase')
-    if args.topic_sampling and (args.model != 'base' or args.phase != 'train' or args.strategy):
-        parser.error('--topic-sampling requires --model base and the train phase')
+    if args.sampling_group != 'length' and (args.model != 'base' or args.phase != 'train' or args.strategy):
+        parser.error(f'--{args.sampling_group}-sampling requires --model base and the train phase without --strategy')
     if args.model:
-        worker(args.model, args.output / args.model, args.phase, args.audit_only, args.strategy, args.topic_sampling)
+        worker(args.model, args.output / args.model, args.phase, args.audit_only, args.strategy, args.sampling_group)
     elif args.audit_only:
         parser.error('--audit-only requires --model')
     else:
