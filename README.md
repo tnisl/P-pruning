@@ -178,6 +178,25 @@ Phân tầng nhẹ tăng Test F1 **19,54 điểm** ở mức 200 token và **7,0
 
 Cấu hình chia đều đã kiểm tra hạn ngạch trên CPU. Điểm EM/F1 hiện có cho hai chiến lược đã fine-tune và đối chứng dense. [Hạn ngạch theo nhóm](experiments/limitations/phobert_vibidlqa_sampling/README.md)
 
+#### PhoBERT-base trên UIT-VSFC
+
+Mỗi câu calibration đóng góp một token đích. Seed calibration và fine-tune đều là `2024`. [Cách chạy, F1 theo nhãn và dữ liệu gốc](experiments/limitations/phobert_uit_vsfc/README.md#kết-quả-limit-3-với-seed-2024)
+
+| Lấy mẫu calibration | Số câu | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) |
+|---|---:|---:|---:|---:|---:|
+| Dense | — | 100% | 85,25 | 94,22 | 83,48 |
+| Ngẫu nhiên | 200 | 59,72% | 81,67 | 92,74 | 80,34 |
+| Ngẫu nhiên | 400 | 59,72% | 82,32 | 92,45 | 79,33 |
+| Phân tầng nhẹ theo độ dài | 200 | 59,70% | 84,41 | **92,96** | 80,08 |
+| Phân tầng nhẹ theo độ dài | 400 | 59,72% | 80,59 | 92,29 | 78,52 |
+| Phân tầng đều theo chủ đề | 200 | 59,72% | 81,49 | 92,74 | 79,32 |
+| Phân tầng nhẹ theo chủ đề | 200 | 59,70% | 82,34 | 92,32 | 77,88 |
+| Phân tầng đều theo nhãn | 200 | 59,42% | 84,42 | 92,77 | 80,09 |
+| Phân tầng nhẹ theo nhãn, 23 câu trung tính | 200 | 59,71% | **84,73** | 92,29 | 78,10 |
+| Phân tầng nhẹ theo nhãn, tăng lên 32 câu trung tính | 200 | 59,75% | 83,97 | 92,89 | **80,41** |
+
+Các giá trị in đậm là tốt nhất trong các cấu hình pruning. So với bộ 23 câu trung tính, bộ 32 câu giữ nguyên **191 câu cùng token đích** và tăng macro-F1 test **2,31 điểm phần trăm**. So với lấy ngẫu nhiên 200 câu, bộ 32 câu cao hơn **0,07 điểm macro-F1 test** và thấp hơn **0,23 điểm F1 trung tính** ở seed này. [Kaggle cho so sánh quota](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-neutral-quota-2024/output?scriptVersionId=382507503)
+
 ### Ablation λ — Phân bổ FLOPs trên GPT-2 và UVW-2026
 
 Ba lượt dùng cùng thiết lập fine-tuning GPT-2 ở trên và mục tiêu giữ 60% FLOPs. PPL trong bảng đo sau fine-tune. [JSON kết quả](experiments/figure3/uvw/results/lambda_v2/results.json) · [Kaggle v2](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-lambda-ablation/output?scriptVersionId=378119653)

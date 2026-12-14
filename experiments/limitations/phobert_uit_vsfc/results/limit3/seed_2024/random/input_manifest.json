@@ -1,0 +1,76 @@
+{
+  "model": "vinai/phobert-base",
+  "model_revision": "01daacda68afe13d83023d16ec647239e344a1e6",
+  "dataset": "uitnlp/vietnamese_students_feedback",
+  "dataset_revision": "2d76906157232f87e9883fa37ebfc91ffdee1f83",
+  "task": "sentiment",
+  "label_names": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "seed": 2024,
+  "weights_source": "QuangDuy/phobert_up",
+  "weights_revision": "8144f02e6bc7335c804a26da5e42ce01405e67f5",
+  "weights_sha256": "a0b0f0912c710147fbaac015b0a4011216a0061a56c03b840b639e40d3bb49cc",
+  "tokenizer_source": "Henryy2510/phobert-large",
+  "tokenizer_revision": "2231a676c35733e90a1c5dc29d08475c2a66c63b",
+  "target_flops": 0.6,
+  "flops_reference_tokens": 256,
+  "lambda": 5,
+  "length_bounds_bpe_tokens": [
+    7,
+    12
+  ],
+  "length_pool": {
+    "long": 3478,
+    "short": 4304,
+    "medium": 3643
+  },
+  "split_label_counts": {
+    "train": {
+      "2": 5643,
+      "0": 5325,
+      "1": 458
+    },
+    "validation": {
+      "0": 705,
+      "2": 805,
+      "1": 73
+    },
+    "test": {
+      "2": 1590,
+      "0": 1409,
+      "1": 167
+    }
+  },
+  "longer_than_128": {
+    "200": 1,
+    "400": 1
+  },
+  "max_train_sentence_tokens": 129,
+  "sampling_group": "sentiment",
+  "topic_pool": null,
+  "sampling_quotas": {
+    "random": {
+      "200": {
+        "negative": 93,
+        "positive": 98,
+        "neutral": 9
+      }
+    }
+  },
+  "finetune": {
+    "epochs": 3,
+    "learning_rate": 2e-05,
+    "effective_batch": 32,
+    "input_tokens": 256
+  },
+  "sentiment_pool": {
+    "negative": 5324,
+    "positive": 5643,
+    "neutral": 458
+  },
+  "calibration_seed": 2024,
+  "finetune_seed": 2024
+}
