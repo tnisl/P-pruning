@@ -178,6 +178,17 @@ Phân tầng nhẹ tăng Test F1 **19,54 điểm** ở mức 200 token và **7,0
 
 Cấu hình chia đều đã kiểm tra hạn ngạch trên CPU. Điểm EM/F1 hiện có cho hai chiến lược đã fine-tune và đối chứng dense. [Hạn ngạch theo nhóm](experiments/limitations/phobert_vibidlqa_sampling/README.md)
 
+#### PhoBERT-base trên UIT-VSFC
+
+Hai cấu hình dùng 200 câu calibration với một token đích mỗi câu, seed calibration và fine-tune đều là `2024`. Phân tầng nhẹ theo nhãn kết hợp 75% tỷ lệ nhãn trong pool train và 25% chia đều. Số mẫu theo nhãn trong bảng theo thứ tự **tiêu cực / trung tính / tích cực**. [Dữ liệu gốc cho seed 2024](experiments/limitations/phobert_uit_vsfc/README.md#kết-quả-limit-3-với-seed-2024) · [Kaggle v3](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-sentiment-3-seeds/output?scriptVersionId=382491688)
+
+| Lấy mẫu calibration | Số mẫu theo nhãn | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) | Test F1 trung tính (%) |
+|---|---:|---:|---:|---:|---:|---:|
+| Ngẫu nhiên | 93 / 9 / 98 | 59,72% | 81,67 | **92,74** | **80,34** | **52,14** |
+| Phân tầng nhẹ theo nhãn | 86 / 23 / 91 | 59,71% | **84,73** | 92,29 | 78,10 | 45,85 |
+
+Ở seed này, phân tầng nhẹ có macro-F1 dev cao hơn **3,07 điểm phần trăm**, còn lấy ngẫu nhiên có macro-F1 test cao hơn **2,24 điểm** và F1 trung tính trên test cao hơn **6,29 điểm**.
+
 ### Ablation λ — Phân bổ FLOPs trên GPT-2 và UVW-2026
 
 Ba lượt dùng cùng thiết lập fine-tuning GPT-2 ở trên và mục tiêu giữ 60% FLOPs. PPL trong bảng đo sau fine-tune. [JSON kết quả](experiments/figure3/uvw/results/lambda_v2/results.json) · [Kaggle v2](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-lambda-ablation/output?scriptVersionId=378119653)

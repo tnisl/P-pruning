@@ -63,3 +63,12 @@ PhoBERT-large mất **3,32 lần** thời gian tạo mask. [JSON của base](res
 | 256 / 400 | 59,86% | 95,33% | 86,11 | 93,81% | 82,55 | 21:41 |
 
 Tổng thời gian fine-tune theo `train_runtime` là **1 giờ 26 phút 36 giây**. Chỉ một câu calibration chứa thêm nội dung thực khi tăng đầu vào từ 128 lên 256 token, nên phép so sánh có rất ít dữ liệu để đánh giá ảnh hưởng của context dài. [JSON kết quả](results/v2/limit2/results.json)
+
+## Kết quả Limit 3 với seed 2024
+
+Hai lượt PhoBERT-base dùng 200 token đích để tạo mask, sau đó fine-tune trên toàn bộ tập train. Seed calibration và fine-tune đều là `2024`. [Bảng so sánh](../../../README.md#phobert-base-trên-uit-vsfc) · [Kaggle v3](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-sentiment-3-seeds/output?scriptVersionId=382491688)
+
+| Lấy mẫu calibration | Test F1 tiêu cực (%) | Test F1 trung tính (%) | Test F1 tích cực (%) | Fine-tune (phút:giây) | Dữ liệu gốc |
+|---|---:|---:|---:|---:|---|
+| Ngẫu nhiên | 94,19 | 52,14 | 94,69 | 7:39 | [Chỉ số](results/limit3/seed_2024/random/results.json) · [Manifest](results/limit3/seed_2024/random/input_manifest.json) · [Vị trí calibration](results/limit3/seed_2024/random/calibration_anchors.json) |
+| Phân tầng nhẹ theo nhãn | 94,25 | 45,85 | 94,20 | 8:00 | [Chỉ số](results/limit3/seed_2024/light/results.json) · [Manifest](results/limit3/seed_2024/light/input_manifest.json) · [Vị trí calibration](results/limit3/seed_2024/light/calibration_anchors.json) |
