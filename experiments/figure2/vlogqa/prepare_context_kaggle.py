@@ -30,7 +30,7 @@ source_files = ['src/utils/submodule.py','src/utils/extract.py','src/utils/flops
 for name in files:
     paths.append((here/name, 'vlogqa-phobert/'+name))
 for name in source_files:
-    paths.append((here.parents[1]/'shared/P-pruning-main'/name, 'P-pruning-main/'+name))
+    paths.append((here.parents[1]/'shared/phobert_source'/name, 'P-pruning-main/'+name))
 for path, _ in paths:
     if not path.exists():
         raise FileNotFoundError(path)

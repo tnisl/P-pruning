@@ -1,7 +1,8 @@
 """Reconstruct a structurally pruned checkpoint; plain from_pretrained cannot restore FFNs."""
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "P-pruning-main"))
+from settings import PRUNING_SOURCE
+sys.path.insert(0, str(PRUNING_SOURCE))
 import torch
 import json
 from transformers import AutoConfig, AutoModelForQuestionAnswering

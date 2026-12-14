@@ -1,27 +1,41 @@
-# P-pruning
+# P-pruning · Tái thực nghiệm và mở rộng
 
-Mã nguồn chính thức cho bài báo tại LREC-COLING 2024, “Pruning before Fine-tuning: A Retraining-free Compression Framework for Pre-trained Language Models” ([bài báo](https://aclanthology.org/2024.lrec-main.1162/)).
+Repo này tái thực nghiệm phương pháp **P-pruning** từ bài báo *Pruning before Fine-tuning* (LREC-COLING 2024) và mở rộng đánh giá trên dữ liệu tiếng Việt. Dual-CP dùng activation từ dữ liệu train để tạo mask attention head và neuron FFN, rồi fine-tune mô hình đã cắt. [Bài báo](https://aclanthology.org/2024.lrec-main.1162/) · [Mã nguồn tác giả](https://github.com/applewpj/P-pruning) · [Sơ đồ phương pháp](figure/overview.pdf)
 
-<div align="center">
-  <img src=figure/overview.pdf>
-</div>
+## Chạy thực nghiệm
 
-## Cấu hình fine-tuning
+Nếu chưa có bản checkout, chạy `git clone https://github.com/tnisl/P-pruning.git` rồi `cd P-pruning`. Các job Kaggle cần GPU và Internet. Các runner chạy trực tiếp cần PyTorch có CUDA và bộ thư viện của từng thực nghiệm. Dùng cấu hình và phiên bản thư viện trong hướng dẫn tương ứng khi cần tái lập số liệu.
 
-| Mô hình | Tác vụ | Learning rate | Batch size | Epoch |
-|:--:|:--|:--:|:--:|:--:|
-| BERT | `stsb`, `mrpc`, `sst2`, `qnli`, `qqp`, `mnli`, `squad`, `squad_v2` | 5e-5, 3e-5, 2e-5 | 16, 32 | 2, 3, 4 |
-| GPT-2 | `penn_treebank` | 1e-4 | 32 | 10 |
-| GPT-2 | `wikitext-2-v1` | 5e-4 | 32 | 8 |
-| GPT-2 | `wikitext-103-v1` | 1e-4 | 32 | 10 |
+| Thực nghiệm | Hướng dẫn chạy |
+|---|---|
+| Figure 2 · BERT trên MRPC, SST-2 và QNLI | [Baseline, Dual-CP, KCM và Mask-Tuning](experiments/README.md#figure-2--bert-trên-glue) |
+| Table 2 · BERT trên GLUE | [Script chọn tác vụ và cấu hình ablation](experiments/table2/glue/README.md) |
+| Figure 3 · GPT-2 trên WikiText-2, PTB và UVW-2026 | [Đóng gói và gửi job GPT-2](experiments/README.md#figure-3--gpt-2) |
+| Figure 4 · Thời gian pruning và fine-tune trên MNLI | [Script và cấu hình 60% / 20% FLOPs](experiments/README.md#figure-4--mnli) |
+| VlogQA, ViBidLQA-EQA và UIT-VSFC với PhoBERT-base-v2 | [Các job mở rộng trên dữ liệu tiếng Việt](experiments/README.md#thực-nghiệm-mở-rộng-trên-dữ-liệu-tiếng-việt) |
+| Limitations 1–3 và ablation λ | [Runner cho UVW-2026, ViBidLQA và UIT-VSFC](experiments/README.md#limitations-và-ablation-λ) |
 
-## Tái thực nghiệm Figure 2
+### Chạy nhanh một cấu hình
+
+Ví dụ dưới đây chạy thử Figure 4 trên một tập con MNLI với PyTorch có CUDA. Hai cấu hình là BERT dense và Dual-CP ở mức giữ **60% FLOPs**.
+
+```bash
+python -m pip install -r experiments/shared/requirements-bert.txt
+python experiments/figure4/run_figure4.py --mode smoke --configs bert,ours_0.6 \
+  --output_dir /tmp/p-pruning/figure4-smoke
+```
+
+Runner lưu `run_report.json` và `plot_data.csv` trong thư mục output. [Lệnh chạy đầy đủ cho từng thực nghiệm, gồm cách gửi script lên Kaggle](experiments/README.md)
+
+## Kết quả tái thực nghiệm
+
+### Tái thực nghiệm Figure 2
 
 ![Figure 2 tái thực nghiệm với dev accuracy trên MRPC, SST-2 và QNLI, so sánh BERT-base, Mask-Tuning, KCM và Dual-CP từ 90% xuống 20% FLOPs giữ lại.](experiments/figure2/figure2_reproduced_seed2024.png)
 
 Kết quả với seed `2024` đo accuracy trên tập dev (`validation`) của cả ba tác vụ, theo cách mã chính thức chọn tập đánh giá. Đường ngang nét đứt là mốc BERT-base chưa cắt tỉa. Đoạn chấm trên đường KCM của QNLI đánh dấu hai cấu hình có cắt thêm attention head ở mức 30% và 20% FLOPs. [Figure 2 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=6) · [Mã nạp dữ liệu](https://github.com/applewpj/P-pruning/blob/main/src/utils/data.py#L125-L135)
 
-## Tái thực nghiệm Table 2
+### Tái thực nghiệm Table 2
 
 Mỗi ô ghi accuracy (%) trong bài báo → accuracy khi chạy lại. Số trong ngoặc là kết quả chạy lại trừ điểm bài báo, tính theo điểm phần trăm. [Table 2 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=8)
 
@@ -31,15 +45,15 @@ Mỗi ô ghi accuracy (%) trong bài báo → accuracy khi chạy lại. Số tr
 | SST-2 | 93,12 → 93,12 (0,00) | 90,83 → 91,40 (+0,57) | 91,74 → 92,43 (+0,69) | 92,32 → 91,40 (−0,92) |
 | QNLI | 91,41 → 91,32 (−0,09) | 88,49 → 85,56 (−2,93) | 89,75 → 88,76 (−0,99) | 89,22 → 88,63 (−0,59) |
 
-## Tái thực nghiệm Figure 3 trên WikiText-2 và PTB
+### Tái thực nghiệm Figure 3 trên WikiText-2 và PTB
 
 ![Test perplexity của GPT-2, Mask-Tuning, KCM và Dual-CP trên WikiText-2 và PTB ở năm mức từ 90% xuống 50% FLOPs giữ lại. Các điểm vượt 100 được hiển thị ở mức 100.](experiments/figure3/figure3_reproduced_wikitext2_ptb_ppl100.png)
 
 Đường ngang nét đứt màu đen là mốc GPT-2 chưa cắt tỉa, với test perplexity 14,87 trên WikiText-2 và 18,52 trên PTB. Các điểm có perplexity vượt 100 được hiển thị ở mức 100 và đánh dấu rỗng, nối bằng nét đứt màu của phương pháp. [Figure 3 của bài báo](https://aclanthology.org/2024.lrec-main.1162.pdf#page=7)
 
-## Thực nghiệm Figure 4: thời gian pruning trên MNLI
+### Figure 4 · Thời gian pruning trên MNLI
 
-### Thời gian pruning ở mức 60% FLOPs
+#### Thời gian pruning ở mức 60% FLOPs
 
 ![Accuracy theo thời gian pruning cho Ours, KCM và Mask-Tuning trên MNLI trong lần chạy Kaggle v15.](experiments/figure4/figure4_pruning_time_kaggle_v15.png)
 
@@ -54,7 +68,7 @@ Biểu đồ thể hiện accuracy trên MNLI matched theo thời gian pruning (
 
 \* KCM và Mask-Tuning dùng chung checkpoint BERT. Tổng thời gian của mỗi phương pháp gồm thời gian fine-tuning BERT và thời gian pruning của phương pháp đó.
 
-### Thời gian pruning ở mức 20% FLOPs
+#### Thời gian pruning ở mức 20% FLOPs
 
 ![Accuracy MNLI matched theo thời gian pruning ở mức 20% FLOPs cho Ours, KCM và Mask-Tuning trong lần chạy Kaggle v6.](experiments/figure4/figure4_pruning_only_kaggle_v6_20pct.png)
 
@@ -71,7 +85,7 @@ Lần chạy full v6 dùng `bert-base-uncased` trên Tesla T4, seed `3407`, lear
 
 KCM ở mức 20% dùng bản mở rộng xếp hạng và cắt thêm attention head để đạt ngân sách FLOPs. Phiên chạy hoàn tất với cảnh báo tràn số từ SciPy LSMR trong bước Mask-Tuning. Ảnh hưởng của cảnh báo lên accuracy chưa được xác định.
 
-### Thời gian fine-tuning theo FLOPs giữ lại
+#### Thời gian fine-tuning theo FLOPs giữ lại
 
 ![Hệ số tăng tốc fine-tuning trên MNLI, với BERT làm mốc 1× và tám điểm Ours từ Kaggle v15–v17.](experiments/figure4/figure4_finetuning_time_kaggle_v15_v17.png)
 
@@ -88,6 +102,15 @@ Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số t�
 | Ours | 40% | 39,78% | 80,32% | 118,18 | 2,03× | v17 |
 | Ours | 30% | 29,36% | 77,86% | 94,15 | 2,54× | v17 |
 | Ours | 20% | 19,79% | 73,71% | 73,52 | 3,26× | v17 |
+
+## Kết quả mở rộng trên dữ liệu tiếng Việt
+
+| Dữ liệu | Kết quả |
+|---|---|
+| UVW-2026 | [Figure 3 với GPT-2, test perplexity theo mức FLOPs](experiments/figure3/uvw/RESULTS.md#figure-3) |
+| VlogQA | [EM/F1 của dense, Dual-CP, KCM và Mask-Tuning](experiments/RESULTS.md#kết-quả-thực-nghiệm-dataset-vlogqa) |
+| ViBidLQA-EQA | [Table 2 với PhoBERT-base-v2](experiments/RESULTS.md#4-kết-quả-thực-nghiệm-dataset-vibidlqa-eqa--table-2) |
+| UIT-VSFC | [Table 2](experiments/RESULTS.md#uit-vsfc-sentiment--table-2-phobert-base-v2) và [Figure 4](experiments/RESULTS.md#uit-vsfc-sentiment---figure-4-phobert-base-v2-t4) với PhoBERT-base-v2 |
 
 ## Thực nghiệm limitations
 
@@ -206,41 +229,6 @@ Ba lượt dùng cùng thiết lập fine-tuning GPT-2 ở trên và mục tiêu
 | 3 | 59,896% | **5,2712** | **5,6953** |
 | 5 | 59,974% | 5,3050 | 5,7263 |
 | 7 | 59,636% | 5,3085 | 5,7341 |
-
-## Chạy pruning và fine-tuning thủ công
-
-### Bước 1: Tạo mask
-
-Dùng `mask.py` để tạo `head_mask.pt` và `neuron_mask.pt` cho mô hình đích. Mask được lưu tại `/PATH/TO/OUTPUT/$TASK`.
-
-```bash
-cd /PATH/TO/P-pruning
-MODEL=bert-base-uncased
-TASK=stsb
-SAVE_DIR=/PATH/TO/OUTPUT/$TASK
-python ./mask.py \
-  --model "$MODEL" \
-  --save_dir "$SAVE_DIR" \
-  --task "$TASK" \
-  --max_instances 3000 \
-  --pruning_ratio 0.3 \
-  --sampling_tokens 200 \
-  --lambda_val 5
-```
-
-### Bước 2: Fine-tune mô hình đã cắt
-
-```bash
-python ./finetune.py \
-  --model_name_or_path "$MODEL" \
-  --task_name "$TASK" \
-  --mask_dir "$SAVE_DIR" \
-  --output_dir /PATH/TO/OUTPUT/finetuned \
-  --seed 3407 \
-  --per_device_train_batch_size 16 \
-  --learning_rate 2e-5 \
-  --num_train_epochs 4.0
-```
 
 ## Trích dẫn
 

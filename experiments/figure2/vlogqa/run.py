@@ -11,9 +11,7 @@ import sys
 import time
 import settings
 
-HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / "P-pruning-main"
-sys.path.insert(0, str(SOURCE))
+sys.path.insert(0, str(settings.PRUNING_SOURCE))
 
 
 def save(path, obj):

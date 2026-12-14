@@ -1,7 +1,7 @@
 # PTB — Figure 3
 
-Ba folder baseline, postprune, dual_cp cung cấp lệnh chạy riêng cho PTB.
-Các script gọi [runner GPT-2 dùng chung](../gpt2_lm/) và đóng gói mã từ [experiments/pruning_source](../../pruning_source/).
+Ba giai đoạn chạy là baseline, post-pruning và Dual-CP.
+Các script gọi [runner GPT-2 dùng chung](../gpt2_lm/) và đóng gói mã từ [experiments/shared/pruning_source](../../shared/pruning_source/).
 
 GPT-2 ~124M, seed2024, LR1e-4, 20 epoch, effective batch32,
 microbatch2 × gradient accumulation16, FP32, block512.
@@ -10,30 +10,33 @@ loss, báo validation/test PPL. Postprune lấy best_model từ output baseline 
 
 Chạy từ thư mục gốc repo:
 
-```powershell
-$env:PYTHONIOENCODING = 'utf-8'
-.\experiments\figure3\ptb\baseline\submit.ps1 -KaggleUsername your-kaggle-username
+```bash
+python experiments/figure3/gpt2_lm/prepare.py --username your-kaggle-username --dataset ptb --stage baseline
+kaggle kernels push -p experiments/figure3/gpt2_lm/jobs/p-pruning-ptb-gpt2-baseline --accelerator NvidiaTeslaT4
 ```
 
 Đợi baseline COMPLETE. Hai phương pháp postpruning là hai job riêng:
 
-```powershell
-.\experiments\figure3\ptb\postprune\submit.ps1 -KaggleUsername your-kaggle-username -Method mask_tuning
-.\experiments\figure3\ptb\postprune\submit.ps1 -KaggleUsername your-kaggle-username -Method kcm
+```bash
+python experiments/figure3/gpt2_lm/prepare.py --username your-kaggle-username --dataset ptb --stage postprune --method mask_tuning
+kaggle kernels push -p experiments/figure3/gpt2_lm/jobs/p-pruning-ptb-gpt2-mask_tuning --accelerator NvidiaTeslaT4
+python experiments/figure3/gpt2_lm/prepare.py --username your-kaggle-username --dataset ptb --stage postprune --method kcm
+kaggle kernels push -p experiments/figure3/gpt2_lm/jobs/p-pruning-ptb-gpt2-kcm --accelerator NvidiaTeslaT4
 ```
 
 Dual-CP không phụ thuộc checkpoint baseline:
 
-```powershell
-.\experiments\figure3\ptb\dual_cp\submit.ps1 -KaggleUsername your-kaggle-username
+```bash
+python experiments/figure3/gpt2_lm/prepare.py --username your-kaggle-username --dataset ptb --stage dual_cp
+kaggle kernels push -p experiments/figure3/gpt2_lm/jobs/p-pruning-ptb-gpt2-dual-cp --accelerator NvidiaTeslaT4
 ```
 
 Mặc định mỗi phương pháp chạy 0.9,0.8,0.7,0.6,0.5. Chạy một mức trước bằng
-`-RelativeFlops 0.9`. Chia phiên bằng danh sách các mức; lưu output version trước
+`--ratios 0.9`. Chia phiên bằng danh sách các mức; lưu output version trước
 trước khi push lại cùng job. Không đảm bảo toàn bộ sweep vừa một phiên Kaggle.
-Thêm `-PrepareOnly` để kiểm tra đóng gói mà không push hoặc tiêu GPU.
+Chỉ chạy `prepare.py` nếu muốn kiểm tra gói cục bộ.
 
-```powershell
+```bash
 kaggle kernels status your-kaggle-username/p-pruning-ptb-gpt2-baseline
 kaggle kernels status your-kaggle-username/p-pruning-ptb-gpt2-mask_tuning
 kaggle kernels status your-kaggle-username/p-pruning-ptb-gpt2-kcm

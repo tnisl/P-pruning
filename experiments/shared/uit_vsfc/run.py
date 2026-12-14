@@ -18,7 +18,7 @@ from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
 here = Path(__file__).resolve().parent
 if (here / "prepare.py").is_file():
     experiments = here.parents[1]
-    sys.path[:0] = [str(experiments / "shared/P-pruning-main"),
+    sys.path[:0] = [str(experiments / "shared/phobert_source"),
                     str(experiments / "figure2/vlogqa/postprune")]
 
 from src.mask.collect import collect_hidden_states

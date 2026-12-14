@@ -11,7 +11,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--username", required=True)
 args = parser.parse_args()
 folder = Path(__file__).resolve().parent
-source = folder.parents[2] / "pruning_source"
+source = folder.parents[2] / "shared" / "pruning_source"
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
     files = sorted(source.rglob("*.py")) + [source / "README.md"]

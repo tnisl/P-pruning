@@ -13,7 +13,7 @@ parser.add_argument("--model-dataset", default="phamthinhzoro/uit-vsfc-phobert-b
 args = parser.parse_args()
 here = Path(__file__).resolve().parent
 experiments = here.parents[1]
-source = experiments / "shared/P-pruning-main/src"
+source = experiments / "shared/phobert_source/src"
 adapters = experiments / "figure2/vlogqa/postprune"
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as bundle:
