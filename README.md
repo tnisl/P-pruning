@@ -114,9 +114,11 @@ Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số t�
 
 ## Thực nghiệm limitations
 
-Các lượt Dual-CP dùng seed `2024`, mục tiêu giữ 60% FLOPs của attention và FFN, và `λ = 5` ở các lượt cố định λ. [Limitations trong bài báo, §6](https://aclanthology.org/2024.lrec-main.1162.pdf#page=9) · [Chỉ mục báo cáo và dữ liệu gốc](experiments/README.md)
+Các lượt Dual-CP mặc định dùng seed `2024`, mục tiêu giữ 60% FLOPs của attention và FFN, và `λ = 5` ở các lượt cố định λ. [Limitations trong bài báo, §6](https://aclanthology.org/2024.lrec-main.1162.pdf#page=9) · [Chỉ mục báo cáo và dữ liệu gốc](experiments/README.md)
 
 ### Limitation 1 — Chi phí pruning khi tăng kích thước mô hình
+
+#### PhoBERT-base và PhoBERT-large trên ViBidLQA
 
 PhoBERT-base và PhoBERT-large dùng cùng 200 token đích calibration trong cửa sổ 256 token trên ViBidLQA. Mỗi phiên chạy trên một Tesla T4, FP32 và bốn luồng CPU. Thời gian là trung vị của ba lượt đo từ thu activation đến khi tạo mask. Bộ nhớ là mức đỉnh ghi nhận. [Cấu hình và JSON từng lượt](experiments/limitations/phobert_vibidlqa_profile/README.md)
 
@@ -134,6 +136,20 @@ PhoBERT-base và PhoBERT-large dùng cùng 200 token đích calibration trong c�
 | RAM tiến trình đỉnh (MiB) | 2.544,58 | 3.365,50 |
 
 PhoBERT-large mất **3,54 lần** thời gian tạo mask. Tính cosine FFN tăng **3,52 lần**, gần với mức tăng **3,56 lần** của số cặp neuron FFN trên toàn bộ các layer. Tính cosine và ghép chiều attention head đóng góp khoảng **60,41 giây** trong mức tăng **90,99 giây** của tổng thời gian. [PhoBERT-base v1](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-base-vibidlqa-profiling/output?scriptVersionId=378591502) · [PhoBERT-large v4](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-large-vibidlqa-profiling/output?scriptVersionId=378593797)
+
+#### PhoBERT-base và PhoBERT-large trên UIT-VSFC
+
+Đo chi phí tạo mask khi tăng kích thước mô hình cho tác vụ phân loại cảm xúc. Hai mô hình dùng cùng 200 token đích, cửa sổ 256 token và Tesla T4. Thời gian là trung vị của ba lượt. [Profile từng bước và JSON](experiments/limitations/phobert_uit_vsfc/README.md#limit-1)
+
+| Chỉ số | PhoBERT-base | PhoBERT-large |
+|---|---:|---:|
+| Thu activation (giây) | 2,67 | 8,99 |
+| Cosine và ghép chiều attention head (giây) | 23,67 | 85,09 |
+| **Tổng thời gian tạo mask (giây)** | **39,87** | **132,18** |
+| FLOPs giữ lại | 59,38% | 59,86% |
+| VRAM đỉnh cấp phát (MiB) | 638,66 | 1.570,42 |
+
+PhoBERT-large mất **3,32 lần** thời gian tạo mask. Phần tính cosine và ghép chiều attention head đóng góp nhiều nhất vào chênh lệch.
 
 ### Limitation 2 — Độ dài context calibration
 
@@ -163,6 +179,19 @@ Các cửa sổ calibration 128 và 256 token dùng cùng vị trí token đích
 | 256 | 400 | 59,824% | 0,3840 / 0,1781 | **43,42 / 75,90** | 30,40 / **64,01** |
 
 Trên ViBidLQA, tăng đầu vào từ 128 lên 256 token làm cosine và Test F1 tăng ở cả hai mức số mẫu. Tăng số token đích từ 200 lên 400 cải thiện Test F1 **0,08 điểm** ở đầu vào 128 token và **1,36 điểm** ở đầu vào 256 token. Các số liệu này mô tả phạm vi 128–256 token với một seed.
+
+#### PhoBERT-large trên UIT-VSFC
+
+Kiểm tra ảnh hưởng của cửa sổ calibration **128/256 token** và ngân sách **200/400 token đích**. Hai cửa sổ dùng cùng vị trí token đích, còn fine-tune và đánh giá đều dùng đầu vào 256 token. [JSON và cấu hình](experiments/limitations/phobert_uit_vsfc/README.md#limit-2)
+
+| Context calibration | Token đích | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) |
+|---:|---:|---:|---:|---:|---:|
+| 128 | 200 | 59,57% | 84,50 | 93,78 | **83,30** |
+| 128 | 400 | 59,85% | 86,08 | 93,65 | 82,27 |
+| 256 | 200 | 59,86% | 85,59 | 93,59 | 82,42 |
+| 256 | 400 | 59,86% | 86,11 | 93,81 | 82,55 |
+
+Cấu hình **128/200** đạt macro-F1 test cao nhất ở seed này. Chỉ một câu calibration có thêm nội dung thực khi mở cửa sổ từ 128 lên 256 token, nên phép đo có ít dữ liệu để đánh giá tác động của context dài.
 
 ### Limitation 3 — Cách lấy mẫu calibration
 
@@ -203,7 +232,9 @@ Cấu hình chia đều đã kiểm tra hạn ngạch trên CPU. Điểm EM/F1 h
 
 #### PhoBERT-base trên UIT-VSFC
 
-Mỗi câu calibration đóng góp một token đích. Seed calibration và fine-tune đều là `2024`. [Cách chạy, F1 theo nhãn và dữ liệu gốc](experiments/limitations/phobert_uit_vsfc/README.md#kết-quả-limit-3-với-seed-2024)
+Kiểm tra ảnh hưởng của cách lấy mẫu và số token calibration trên tác vụ phân loại cảm xúc. Mỗi câu calibration đóng góp một token đích. Hai bảng theo ngân sách dùng seed calibration và fine-tune `2024`. [Cách chạy, F1 theo nhãn và dữ liệu gốc](experiments/limitations/phobert_uit_vsfc/README.md#kết-quả-limit-3-với-seed-2024)
+
+##### Ngân sách 200 và 400 token
 
 | Lấy mẫu calibration | Số câu | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) |
 |---|---:|---:|---:|---:|---:|
@@ -219,6 +250,36 @@ Mỗi câu calibration đóng góp một token đích. Seed calibration và fine
 | Phân tầng nhẹ theo nhãn, tăng lên 32 câu trung tính | 200 | 59,75% | 83,97 | 92,89 | **80,41** |
 
 Các giá trị in đậm là tốt nhất trong các cấu hình pruning. So với bộ 23 câu trung tính, bộ 32 câu giữ nguyên **191 câu cùng token đích** và tăng macro-F1 test **2,31 điểm phần trăm**. So với lấy ngẫu nhiên 200 câu, bộ 32 câu cao hơn **0,07 điểm macro-F1 test** và thấp hơn **0,23 điểm F1 trung tính** ở seed này. [Kaggle cho so sánh quota](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-neutral-quota-2024/output?scriptVersionId=382507503)
+
+##### Ngân sách 100 token
+
+Đã hoàn tất tám cấu hình. Bảy cấu hình có đối chứng ở mức 200 dùng tập con của bộ 200, giữ nguyên token đích của các câu được chọn. Cột Δ là macro-F1 test ở mức 100 trừ mức 200, tính theo điểm phần trăm. [Kaggle 100 token v6](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-100-tokens/output?scriptVersionId=382515942)
+
+| Lấy mẫu calibration | Số câu trung tính | FLOPs giữ lại | Test accuracy (%) | Test macro-F1 (%) | Test F1 trung tính (%) | Δ so với 200 |
+|---|---:|---:|---:|---:|---:|---:|
+| Ngẫu nhiên | 3 | 59,64% | 92,70 | 78,52 | 46,27 | −1,82 |
+| Phân tầng đều theo độ dài | 1 | 59,47% | **93,11** | **80,44** | **51,54** | — |
+| Phân tầng nhẹ theo độ dài | 1 | 59,72% | 92,96 | 79,79 | 49,81 | −0,28 |
+| Phân tầng đều theo chủ đề | 13 | 59,73% | 92,83 | 79,67 | 49,62 | +0,35 |
+| Phân tầng nhẹ theo chủ đề | 8 | 59,60% | 92,70 | 79,65 | 49,81 | +1,78 |
+| Phân tầng đều theo nhãn | 33 | 59,71% | 92,39 | 78,92 | 48,12 | −1,17 |
+| Phân tầng nhẹ theo nhãn | 11 | 59,71% | 92,77 | 79,21 | 48,28 | +1,11 |
+| Quota 16 câu trung tính | 16 | 59,72% | 92,67 | 79,56 | 49,62 | −0,85 |
+
+Phân tầng đều theo độ dài đạt macro-F1 test **80,44%**, cao hơn ngẫu nhiên 100 token **1,92 điểm**. Khi giảm từ 200 xuống 100 token, macro-F1 test tăng ở **3/7** cặp đối chứng. Trong hai cặp theo nhãn có log thời gian tương ứng, phần ngoài fine-tune giảm khoảng **8–10 giây**. Phần này bao gồm tạo mask, nạp dữ liệu và đánh giá. Thời gian tạo mask chưa được đo riêng cho phép so sánh 100/200.
+
+##### Độ ổn định qua ba seed calibration
+
+So sánh ngẫu nhiên với phân tầng nhẹ theo nhãn ở **200 token**. Chỉ thay seed calibration, giữ seed fine-tune `2024`. [Kaggle ba seed v3](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-sentiment-3-seeds/output?scriptVersionId=382491688)
+
+| Seed calibration | Test macro-F1 ngẫu nhiên (%) | Test macro-F1 phân tầng nhẹ (%) |
+|---|---:|---:|
+| 2024 | **80,34** | 78,10 |
+| 2025 | 79,81 | **79,88** |
+| 2026 | **79,19** | 78,68 |
+| Trung bình ± độ lệch chuẩn mẫu | **79,78 ± 0,58** | 78,89 ± 0,91 |
+
+Ngẫu nhiên có macro-F1 test trung bình cao hơn **0,89 điểm** và F1 trung tính trung bình cao hơn **2,76 điểm** (**50,60% so với 47,84%**). Kết quả này áp dụng cho hai chiến lược đã lặp ở mức 200 token.
 
 ### Ablation λ — Phân bổ FLOPs trên GPT-2 và UVW-2026
 
