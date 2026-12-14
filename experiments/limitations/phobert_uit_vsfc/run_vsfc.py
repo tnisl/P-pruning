@@ -92,7 +92,7 @@ def train(checkpoint, mask, data, test_groups, group_names, output):
     return {'dev': dev, 'test': scores, 'train_runtime_seconds': train_runtime}
 
 
-def worker(size, output, phase, audit_only, strategy_filter, sampling_group):
+def worker(size, output, phase, audit_only, strategy_filter, sampling_group, calibration_seed, neutral_32):
     output.mkdir(parents=True, exist_ok=True)
     model_name, model_revision = MODELS[size]
     raw = load_inputs(*TOKENIZER)
@@ -105,10 +105,10 @@ def worker(size, output, phase, audit_only, strategy_filter, sampling_group):
         strategies = ('balanced', 'light')
     elif sampling_group == 'sentiment':
         group_names, counts, row_groups = LABELS, (200,), raw['train']['sentiment']
-        strategies = ('light',)
+        strategies = (strategy_filter or 'light',)
     group_pool = Counter(group_names[row_groups[i]] for i, _ in pool) if row_groups is not None else None
-    variants = {strategy: sampling(pool, strategy, SEED, bounds, names=group_names,
-                                   row_groups=row_groups, counts=counts)
+    variants = {strategy: sampling(pool, strategy, calibration_seed, bounds, names=group_names,
+                                   row_groups=row_groups, counts=counts, neutral_32=neutral_32)
                 for strategy in strategies}
     manifest = {'model': model_name, 'model_revision': model_revision, 'dataset': DATASET,
                 'dataset_revision': REVISION, 'task': 'sentiment', 'label_names': LABELS, 'seed': SEED,
@@ -127,6 +127,10 @@ def worker(size, output, phase, audit_only, strategy_filter, sampling_group):
                 'finetune': {'epochs': 3, 'learning_rate': 2e-5, 'effective_batch': 32, 'input_tokens': 256}}
     if sampling_group == 'sentiment':
         manifest['sentiment_pool'] = group_pool
+        manifest['calibration_seed'] = calibration_seed
+        manifest['finetune_seed'] = SEED
+        if neutral_32:
+            manifest['neutral_replacements'] = {'negative_to_neutral': 4, 'positive_to_neutral': 5}
     save(output / 'input_manifest.json', manifest)
     save(output / 'calibration_anchors.json', {'paired': anchors, **{k: v[1] for k, v in variants.items()}})
     print(json.dumps(manifest), flush=True)
@@ -222,16 +226,28 @@ if __name__ == '__main__':
     grouping.add_argument('--topic-sampling', dest='sampling_group', action='store_const', const='topic',
                           help='Run balanced and light topic sampling at 200')
     grouping.add_argument('--sentiment-sampling', dest='sampling_group', action='store_const', const='sentiment',
-                          help='Run light sentiment sampling at 200')
+                          help='Run sentiment sampling at 200 (default strategy: light)')
     parser.set_defaults(sampling_group='length')
+    parser.add_argument('--calibration-seed', type=int, help='Sampling seed for --sentiment-sampling')
+    parser.add_argument('--neutral-32', action='store_true',
+                        help='Replace nine light-sampling sentences with neutral sentences at seed 2024')
     parser.add_argument('--audit-only', action='store_true')
     args = parser.parse_args()
     if args.strategy and (args.model != 'base' or args.phase != 'train'):
         parser.error('--strategy requires --model base and the train phase')
-    if args.sampling_group != 'length' and (args.model != 'base' or args.phase != 'train' or args.strategy):
-        parser.error(f'--{args.sampling_group}-sampling requires --model base and the train phase without --strategy')
+    if args.sampling_group != 'length' and (args.model != 'base' or args.phase != 'train'):
+        parser.error(f'--{args.sampling_group}-sampling requires --model base and the train phase')
+    if args.sampling_group == 'topic' and args.strategy:
+        parser.error('--topic-sampling runs both strategies and cannot be combined with --strategy')
+    if args.calibration_seed is not None and args.sampling_group != 'sentiment':
+        parser.error('--calibration-seed requires --sentiment-sampling')
+    calibration_seed = SEED if args.calibration_seed is None else args.calibration_seed
+    if args.neutral_32 and (args.sampling_group != 'sentiment'
+                            or args.strategy not in (None, 'light') or calibration_seed != SEED):
+        parser.error('--neutral-32 requires light sentiment sampling with calibration seed 2024')
     if args.model:
-        worker(args.model, args.output / args.model, args.phase, args.audit_only, args.strategy, args.sampling_group)
+        worker(args.model, args.output / args.model, args.phase, args.audit_only, args.strategy,
+               args.sampling_group, calibration_seed, args.neutral_32)
     elif args.audit_only:
         parser.error('--audit-only requires --model')
     else:

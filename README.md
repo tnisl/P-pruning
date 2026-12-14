@@ -180,14 +180,22 @@ Cấu hình chia đều đã kiểm tra hạn ngạch trên CPU. Điểm EM/F1 h
 
 #### PhoBERT-base trên UIT-VSFC
 
-Hai cấu hình dùng 200 câu calibration với một token đích mỗi câu, seed calibration và fine-tune đều là `2024`. Phân tầng nhẹ theo nhãn kết hợp 75% tỷ lệ nhãn trong pool train và 25% chia đều. Số mẫu theo nhãn trong bảng theo thứ tự **tiêu cực / trung tính / tích cực**. [Dữ liệu gốc cho seed 2024](experiments/limitations/phobert_uit_vsfc/README.md#kết-quả-limit-3-với-seed-2024) · [Kaggle v3](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-sentiment-3-seeds/output?scriptVersionId=382491688)
+Mỗi câu calibration đóng góp một token đích. Seed calibration và fine-tune đều là `2024`. [Cách chạy, F1 theo nhãn và dữ liệu gốc](experiments/limitations/phobert_uit_vsfc/README.md#kết-quả-limit-3-với-seed-2024)
 
-| Lấy mẫu calibration | Số mẫu theo nhãn | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) | Test F1 trung tính (%) |
-|---|---:|---:|---:|---:|---:|---:|
-| Ngẫu nhiên | 93 / 9 / 98 | 59,72% | 81,67 | **92,74** | **80,34** | **52,14** |
-| Phân tầng nhẹ theo nhãn | 86 / 23 / 91 | 59,71% | **84,73** | 92,29 | 78,10 | 45,85 |
+| Lấy mẫu calibration | Số câu | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) |
+|---|---:|---:|---:|---:|---:|
+| Dense | — | 100% | 85,25 | 94,22 | 83,48 |
+| Ngẫu nhiên | 200 | 59,72% | 81,67 | 92,74 | 80,34 |
+| Ngẫu nhiên | 400 | 59,72% | 82,32 | 92,45 | 79,33 |
+| Phân tầng nhẹ theo độ dài | 200 | 59,70% | 84,41 | **92,96** | 80,08 |
+| Phân tầng nhẹ theo độ dài | 400 | 59,72% | 80,59 | 92,29 | 78,52 |
+| Phân tầng đều theo chủ đề | 200 | 59,72% | 81,49 | 92,74 | 79,32 |
+| Phân tầng nhẹ theo chủ đề | 200 | 59,70% | 82,34 | 92,32 | 77,88 |
+| Phân tầng đều theo nhãn | 200 | 59,42% | 84,42 | 92,77 | 80,09 |
+| Phân tầng nhẹ theo nhãn, 23 câu trung tính | 200 | 59,71% | **84,73** | 92,29 | 78,10 |
+| Phân tầng nhẹ theo nhãn, tăng lên 32 câu trung tính | 200 | 59,75% | 83,97 | 92,89 | **80,41** |
 
-Ở seed này, phân tầng nhẹ có macro-F1 dev cao hơn **3,07 điểm phần trăm**, còn lấy ngẫu nhiên có macro-F1 test cao hơn **2,24 điểm** và F1 trung tính trên test cao hơn **6,29 điểm**.
+Các giá trị in đậm là tốt nhất trong các cấu hình pruning. So với bộ 23 câu trung tính, bộ 32 câu giữ nguyên **191 câu cùng token đích** và tăng macro-F1 test **2,31 điểm phần trăm**. So với lấy ngẫu nhiên 200 câu, bộ 32 câu cao hơn **0,07 điểm macro-F1 test** và thấp hơn **0,23 điểm F1 trung tính** ở seed này. [Kaggle cho so sánh quota](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-neutral-quota-2024/output?scriptVersionId=382507503)
 
 ### Ablation λ — Phân bổ FLOPs trên GPT-2 và UVW-2026
 

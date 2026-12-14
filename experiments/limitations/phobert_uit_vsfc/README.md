@@ -21,10 +21,16 @@ Chạy riêng hai cấu hình phân tầng theo topic với 200 token calibratio
 CUDA_VISIBLE_DEVICES=0 python experiments/limitations/phobert_uit_vsfc/run_vsfc.py --model base --topic-sampling --output /tmp/phobert-uit-vsfc-topic
 ```
 
-Chạy Limit 3 với phân tầng nhẹ theo nhãn cảm xúc trên PhoBERT-base. Quota 200 token đích kết hợp 75% tỷ lệ nhãn trong pool train và 25% chia đều giữa ba nhãn. Mỗi câu được chọn đóng góp một token đích. Báo cáo test gồm accuracy, macro-F1 và F1 của từng nhãn.
+Chạy Limit 3 theo nhãn cảm xúc trên PhoBERT-base với 200 token đích. `random` lấy từ toàn bộ pool train. `balanced` chia quota đều giữa ba nhãn. `light` kết hợp 75% tỷ lệ nhãn trong pool train và 25% chia đều. Dùng `--neutral-32` cùng `light` ở seed 2024 để thay 4 câu tiêu cực và 5 câu tích cực bằng 9 câu trung tính, giữ nguyên các câu và token đích còn lại.
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python experiments/limitations/phobert_uit_vsfc/run_vsfc.py --model base --sentiment-sampling --output /tmp/phobert-uit-vsfc-sentiment
+RUNNER=experiments/limitations/phobert_uit_vsfc/run_vsfc.py
+for strategy in random balanced light; do
+  CUDA_VISIBLE_DEVICES=0 python "$RUNNER" --model base --sentiment-sampling \
+    --strategy "$strategy" --calibration-seed 2024 --output "/tmp/phobert-uit-vsfc-sentiment/$strategy"
+done
+CUDA_VISIBLE_DEVICES=0 python "$RUNNER" --model base --sentiment-sampling \
+  --strategy light --calibration-seed 2024 --neutral-32 --output /tmp/phobert-uit-vsfc-sentiment/neutral32
 ```
 
 Notebook chạy profiling tuần tự trên GPU đầu tiên để đo thời gian riêng từng mô hình, rồi chạy hai nhánh fine-tune song song nếu có hai GPU hoặc lần lượt nếu có một GPU. Mỗi mô hình có thư mục kết quả riêng với manifest, vị trí calibration và các chỉ số theo lượt.
@@ -66,9 +72,20 @@ Tổng thời gian fine-tune theo `train_runtime` là **1 giờ 26 phút 36 giâ
 
 ## Kết quả Limit 3 với seed 2024
 
-Hai lượt PhoBERT-base dùng 200 token đích để tạo mask, sau đó fine-tune trên toàn bộ tập train. Seed calibration và fine-tune đều là `2024`. [Bảng so sánh](../../../README.md#phobert-base-trên-uit-vsfc) · [Kaggle v3](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-sentiment-3-seeds/output?scriptVersionId=382491688)
+Tất cả cấu hình được fine-tune trên toàn bộ tập train. Seed calibration và fine-tune đều là `2024`. [Bảng so sánh toàn bộ cấu hình](../../../README.md#phobert-base-trên-uit-vsfc)
 
-| Lấy mẫu calibration | Test F1 tiêu cực (%) | Test F1 trung tính (%) | Test F1 tích cực (%) | Fine-tune (phút:giây) | Dữ liệu gốc |
-|---|---:|---:|---:|---:|---|
-| Ngẫu nhiên | 94,19 | 52,14 | 94,69 | 7:39 | [Chỉ số](results/limit3/seed_2024/random/results.json) · [Manifest](results/limit3/seed_2024/random/input_manifest.json) · [Vị trí calibration](results/limit3/seed_2024/random/calibration_anchors.json) |
-| Phân tầng nhẹ theo nhãn | 94,25 | 45,85 | 94,20 | 8:00 | [Chỉ số](results/limit3/seed_2024/light/results.json) · [Manifest](results/limit3/seed_2024/light/input_manifest.json) · [Vị trí calibration](results/limit3/seed_2024/light/calibration_anchors.json) |
+| Lấy mẫu 200 câu | Tiêu cực / Trung tính / Tích cực | Test F1 tiêu cực (%) | Test F1 trung tính (%) | Test F1 tích cực (%) | Fine-tune (phút:giây) |
+|---|---:|---:|---:|---:|---:|
+| Ngẫu nhiên | 93 / 9 / 98 | 94,19 | 52,14 | 94,69 | 7:39 |
+| Phân tầng đều theo nhãn | 67 / 67 / 66 | 94,47 | 51,15 | 94,65 | 8:09 |
+| Phân tầng nhẹ theo nhãn | 86 / 23 / 91 | 94,25 | 45,85 | 94,20 | 8:00 |
+| Quota 23 câu trung tính, chạy lại làm đối chứng | 86 / 23 / 91 | 94,25 | 45,85 | 94,20 | 7:55 |
+| Quota 32 câu trung tính | 82 / 32 / 86 | 94,59 | 51,91 | 94,72 | 7:49 |
+
+Dữ liệu gốc gồm chỉ số, manifest và vị trí token calibration:
+
+- Ngẫu nhiên và phân tầng nhẹ theo độ dài ở 200/400 token, cùng đối chứng dense. [JSON](results/limit3/seed_2024/length/) · [Kaggle v2](https://www.kaggle.com/code/lctrnnguynkhi/p-pruning-phobert-uit-vsfc-topic-sampling-200/output?scriptVersionId=382120837)
+- Phân tầng đều và nhẹ theo chủ đề, mỗi lượt 200 token. [JSON](results/limit3/seed_2024/topic/) · [Kaggle v6](https://www.kaggle.com/code/lctrnnguynkhi/p-pruning-phobert-uit-vsfc-topic-sampling-200/output?scriptVersionId=382175139)
+- Ngẫu nhiên và phân tầng nhẹ theo nhãn ở 200 token. [JSON ngẫu nhiên](results/limit3/seed_2024/random/) · [JSON phân tầng nhẹ](results/limit3/seed_2024/light/) · [Kaggle v3, seed 2024](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-sentiment-3-seeds/output?scriptVersionId=382491688)
+- Phân tầng đều theo nhãn ở 200 token. [JSON](results/limit3/seed_2024/balanced/) · [Kaggle v1](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-balanced-label-200/output?scriptVersionId=382503846)
+- So sánh quota 23 và 32 câu trung tính ở 200 token, cùng phiên chạy. [JSON quota 23](results/limit3/seed_2024/neutral_23/) · [JSON quota 32](results/limit3/seed_2024/neutral_32/) · [Kaggle v4](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-neutral-quota-2024/output?scriptVersionId=382507503)

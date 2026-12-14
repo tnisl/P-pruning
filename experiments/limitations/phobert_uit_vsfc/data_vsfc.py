@@ -77,7 +77,7 @@ def calibration(raw_train, seed):
     return pool, examples, anchors
 
 
-def sampling(pool, strategy, seed, bounds, *, names=GROUPS, row_groups=None, counts=COUNTS):
+def sampling(pool, strategy, seed, bounds, *, names=GROUPS, row_groups=None, counts=COUNTS, neutral_32=False):
     rng = random.Random(seed)
     groups = defaultdict(list)
 
@@ -105,6 +105,14 @@ def sampling(pool, strategy, seed, bounds, *, names=GROUPS, row_groups=None, cou
                            key=lambda name: count * weights[name] - used[name])
                 chosen.append(groups[name][used[name]])
                 used[name] += 1
+        if neutral_32:
+            # Keep the first 82 negative and 86 positive draws in their original slots.
+            removed = groups['negative'][82:used['negative']] + groups['positive'][86:used['positive']]
+            removed_rows = {row_id for row_id, _ in removed}
+            added = groups['neutral'][used['neutral']:32]
+            replacements = iter(added)
+            chosen = [next(replacements) if row_id in removed_rows else (row_id, pieces)
+                      for row_id, pieces in chosen]
     examples, anchors = [], []
     for row_id, pieces in chosen:
         position = random.Random(f'{seed}:{row_id}').randrange(len(pieces))
