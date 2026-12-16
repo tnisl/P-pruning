@@ -36,13 +36,13 @@ Các hình trích từ bài báo đã được cắt theo vùng trình bày và 
 
 ### Figure 4 · Thời gian pruning và fine-tune trên MNLI
 
-| Bài báo · Figure 4 | Tái thực nghiệm · Pruning ở 60% và tốc độ fine-tune |
+| Bài báo · Figure 4 | Tái thực nghiệm · Pruning ở 20% và 60% FLOPs, tốc độ fine-tune |
 |---|---|
-| [![Figure 4 gốc, thời gian pruning và tốc độ fine-tune](figure/analysis/paper/figure-4.png)](figure/analysis/paper/figure-4.png) | [![Accuracy theo thời gian pruning ở 60% trên Tesla T4](experiments/figure4/figure4_pruning_time_kaggle_v15.png)](experiments/figure4/figure4_pruning_time_kaggle_v15.png)<br>[![Tăng tốc fine-tune theo FLOPs trên Tesla T4](experiments/figure4/figure4_finetuning_time_kaggle_v15_v17.png)](experiments/figure4/figure4_finetuning_time_kaggle_v15_v17.png) |
+| [![Figure 4 gốc, thời gian pruning và tốc độ fine-tune](figure/analysis/paper/figure-4.png)](figure/analysis/paper/figure-4.png) | [![Accuracy theo thời gian pruning ở 20% trên Tesla T4, Kaggle v6](experiments/figure4/figure4_pruning_only_kaggle_v6_20pct.png)](experiments/figure4/figure4_pruning_only_kaggle_v6_20pct.png)<br>[![Accuracy theo thời gian pruning ở 60% trên Tesla T4, Kaggle v15](experiments/figure4/figure4_pruning_time_kaggle_v15.png)](experiments/figure4/figure4_pruning_time_kaggle_v15.png)<br>[![Tăng tốc fine-tune theo FLOPs trên Tesla T4](experiments/figure4/figure4_finetuning_time_kaggle_v15_v17.png)](experiments/figure4/figure4_finetuning_time_kaggle_v15_v17.png) |
 
-- **So sánh.** Cắt trước giúp giảm thời gian fine-tune, với mức tăng tốc lớn hơn khi giữ ít FLOPs. Dual-CP vẫn có accuracy cao hơn các đối chứng tại mức cắt mạnh đã thử.
-- **Khác biệt.** Ở 60%, bản chạy lại tăng tốc fine-tune **1,50×** trên T4, còn bài báo ghi **1,8×** trên RTX 3090. KCM và Mask-Tuning đạt accuracy cao hơn hình gốc ở mức này. Bước tạo mask Dual-CP lâu hơn hai phương pháp đó trong phiên đo lại.
-- **Giả thuyết.** Phần cứng và chi phí checkpoint có thể làm thay đổi mức tăng tốc. Chênh lệch accuracy của hai đối chứng có thể liên quan đến checkpoint dense dùng chung và cấu hình tái tạo sau pruning. Các lượt hiện có chưa cô lập hai yếu tố này. [Paper §4.3](https://aclanthology.org/2024.lrec-main.1162.pdf#page=8) · [Các phiên thời gian MNLI](experiments/figure4/RESULTS.md)
+- **So sánh.** Ở 20% FLOPs, accuracy của KCM và Mask-Tuning giảm mạnh, còn Dual-CP giữ lợi thế rõ hơn so với ở 60%. Xu hướng này gần với ô pruning của hình gốc hơn kết quả tái thực nghiệm ở 60%.
+- **Khác biệt.** Chú thích Figure 4 và §4.3 ghi 60% FLOPs. Với thời gian fine-tune, §4.3 gắn mức tăng tốc **1,8×** với việc giảm 40% FLOPs, trong khi điểm **1,8×** trên đồ thị nằm ở mức giữ lại 20%. Bản chạy lại đạt **1,50×** ở 60% trên T4 và tăng tốc hơn nữa khi giảm FLOPs.
+- **Giả thuyết.** Sự tương đồng về accuracy gợi ý ô pruning có thể ghi nhầm ngân sách FLOPs. So sánh hai phiên chạy chỉ cho thấy 20% là mốc đối chiếu phù hợp hơn về xu hướng, và chưa xác nhận cấu hình mà tác giả đã dùng. [Paper Figure 4](https://aclanthology.org/2024.lrec-main.1162.pdf#page=7) · [Paper §4.3](https://aclanthology.org/2024.lrec-main.1162.pdf#page=8) · [Kết quả MNLI v6 và v15](experiments/figure4/RESULTS.md)
 
 ### Figure 5 · Thành phần được giữ lại quan trọng thế nào?
 
@@ -66,14 +66,23 @@ Các hình trích từ bài báo đã được cắt theo vùng trình bày và 
 - **Khác biệt.** Khoảng cách PPL giữa các phương pháp thay đổi theo corpus và nhóm bài. Bỏ bài dài nhất làm PPL của KCM dịch rõ hơn Dual-CP. Ablation λ cùng activation và mức FLOPs cho λ=3 nhỉnh hơn λ=5 và λ=7 ở seed đã thử.
 - **Giả thuyết.** PPL gộp nhạy với bài có nhiều token được chấm. Mức phân bổ cắt giữa attention và FFN cũng có thể phù hợp khác nhau tùy tác vụ. Bộ số liệu hiện tại chưa cô lập tác động của chủ đề hay xác lập λ tối ưu qua seed. [Figure 3, phân nhóm và ablation λ trên UVW](experiments/figure3/uvw/RESULTS.md)
 
-### PhoBERT-base-v2 trên VlogQA, ViBidLQA-EQA và UIT-VSFC
+### PhoBERT-base-v2 trên ViBidLQA-EQA · Table 2
+
+| Đối chiếu · Table 2 gốc, cột SQuAD 1.1 | Mở rộng · ViBidLQA-EQA |
+|---|---|
+| [![Table 2 gốc, F1 của các cấu hình trên SQuAD 1.1](figure/analysis/paper/table-2.png)](figure/analysis/paper/table-2.png) | [![Test EM và F1 của PhoBERT-base-v2 trên ViBidLQA-EQA](figure/analysis/vibidlqa-table-2.png)](figure/analysis/vibidlqa-table-2.png) |
+
+- **So sánh.** Ở mức giữ lại 60% FLOPs, test F1 tăng từ Random qua +MC đến +CS, cùng thứ tự với SQuAD 1.1 trong bài báo. Mô hình dense vẫn dẫn trên ViBidLQA-EQA.
+- **Khác biệt.** +CS có F1 cao nhất trong ba cấu hình cắt tỉa, còn +MC có EM cao nhất trong nhóm này. Table 2 gốc chỉ báo F1 cho SQuAD 1.1.
+- **Giả thuyết.** +CS có thể giúp mô hình dự đoán các span trùng nhiều token hơn với đáp án chuẩn. EM yêu cầu khớp hoàn toàn, nên xu hướng này cần được kiểm tra thêm trên dự đoán từng câu. [Kết quả và cấu hình ViBidLQA-EQA](experiments/RESULTS.md#4-kết-quả-thực-nghiệm-dataset-vibidlqa-eqa--table-2)
+
+### PhoBERT-base-v2 trên VlogQA và UIT-VSFC
 
 [![VlogQA so chất lượng theo FLOPs và UIT-VSFC so tốc độ fine-tune với dense](figure/analysis/vietnamese-extensions.png)](figure/analysis/vietnamese-extensions.png)
 
 | Thực nghiệm | So sánh với bài báo | Khác biệt và giả thuyết |
 |---|---|---|
 | **VlogQA · Figure 2** | Dual-CP giữ chất lượng tốt hơn hai đối chứng khi cắt mạnh. | Ở mức cắt vừa, Mask-Tuning giữ F1 cao hơn. Một khả năng là tín hiệu từ checkpoint đã fine-tune giúp giữ quyết định chọn span khi vẫn còn đủ FLOPs. |
-| **ViBidLQA-EQA · Table 2** | F1 tăng từ Random qua +MC đến +CS, cùng chiều với SQuAD 1.1. | EM đạt cao hơn ở +MC. Có thể +CS tạo nhiều đáp án gần đúng hơn về số token, còn EM nhạy với ranh giới span. |
 | **UIT-VSFC · Table 2** | +CS nhỉnh hơn Random về macro-F1 test. | +MC thấp hơn Random, còn accuracy có thứ hạng khác macro-F1. Nhãn hiếm có thể ảnh hưởng đến macro-F1, nhưng bảng gộp chưa xác định được lớp tạo ra chênh lệch. |
 | **UIT-VSFC · Figure 4** | Fine-tune nhanh hơn khi giữ ít FLOPs, cùng hướng với MNLI ở mức cắt sâu. | Ở 90% và 80%, bản cắt chậm hơn dense. Khi giảm ít phép tính, chi phí cố định và biến động thời gian GPU có thể lấn át phần tiết kiệm. |
 
@@ -100,3 +109,7 @@ Hình chỉ gồm các phép quét theo FLOPs. Điểm ablation Table 2 nằm tr
 - **So sánh và kết luận.** **Ủng hộ độ nhạy với bộ mẫu.** Phân tầng nhẹ giúp rõ trên ViBidLQA và giúp nhẹ trên UVW. Trên UIT-VSFC, ngẫu nhiên dẫn trung bình qua ba seed so với phân tầng nhẹ theo nhãn ở 200 token, còn chia đều theo độ dài dẫn đầu ở 100 token.
 - **Khác biệt.** Thay chín câu trong khi giữ **191 câu cùng token đích** trên UIT-VSFC đã cải thiện macro-F1 test so với bộ quota gốc. Cấu hình mới chỉ nhỉnh hơn ngẫu nhiên ở seed đó. Giảm từ 200 xuống 100 token có thể giúp hoặc làm giảm điểm tùy cách lấy mẫu, như ô bên phải.
 - **Giả thuyết.** Phân tầng theo số cửa sổ trên ViBidLQA có thể tăng độ phủ của ngữ cảnh cần cho QA. Nhãn và chủ đề trên UIT-VSFC là các biến đại diện cho độ đa dạng của mẫu, nên tăng quota chưa bảo đảm giữ thêm activation hữu ích. Các phép thử cho thấy thành phần bộ mẫu đáng kiểm soát; hiệu quả riêng của từng quota cần thêm phép lặp ghép cặp. [ViBidLQA theo nhóm](experiments/limitations/phobert_vibidlqa_sampling/RESULTS.md) · [UIT-VSFC 100 token](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-100-tokens/output?scriptVersionId=382515942) · [Ba seed](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-sentiment-3-seeds/output?scriptVersionId=382491688) · [So quota](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-neutral-quota-2024/output?scriptVersionId=382507503)
+
+#### PhoBERT-base trên ViBidLQA · Phân tầng calibration
+
+Ở khoảng 60% FLOPs, phân tầng nhẹ theo số cửa sổ của đoạn văn cải thiện cả test EM và F1 ở hai ngân sách 200 và 400 token đích. Mức tăng F1 lớn nhất ở 200 token và thấy rõ nhất trong nhóm cần ít nhất ba cửa sổ. Trong các cấu hình đã cắt tỉa, 200 token phân tầng nhẹ đứng đầu, với test F1 47,71 so với 66,28 của dense. Kết quả này đến từ seed 2024. Cấu hình chia đều mới được kiểm tra hạn ngạch trên CPU. [Kết quả theo số cửa sổ](experiments/limitations/phobert_vibidlqa_sampling/RESULTS.md)
