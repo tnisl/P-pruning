@@ -66,16 +66,6 @@ Các hình trích từ bài báo đã được cắt theo vùng trình bày và 
 - **Khác biệt.** Khoảng cách PPL giữa các phương pháp thay đổi theo corpus và nhóm bài. Bỏ bài dài nhất làm PPL của KCM dịch rõ hơn Dual-CP. Ablation λ cùng activation và mức FLOPs cho λ=3 nhỉnh hơn λ=5 và λ=7 ở seed đã thử.
 - **Giả thuyết.** PPL gộp nhạy với bài có nhiều token được chấm. Mức phân bổ cắt giữa attention và FFN cũng có thể phù hợp khác nhau tùy tác vụ. Bộ số liệu hiện tại chưa cô lập tác động của chủ đề hay xác lập λ tối ưu qua seed. [Figure 3, phân nhóm và ablation λ trên UVW](experiments/figure3/uvw/RESULTS.md)
 
-### PhoBERT-base-v2 trên ViBidLQA-EQA · Table 2
-
-| Đối chiếu · Table 2 gốc, cột SQuAD 1.1 | Mở rộng · ViBidLQA-EQA |
-|---|---|
-| [![Table 2 gốc, F1 của các cấu hình trên SQuAD 1.1](figure/analysis/paper/table-2.png)](figure/analysis/paper/table-2.png) | [![Test EM và F1 của PhoBERT-base-v2 trên ViBidLQA-EQA](figure/analysis/vibidlqa-table-2.png)](figure/analysis/vibidlqa-table-2.png) |
-
-- **So sánh.** Ở mức giữ lại 60% FLOPs, test F1 tăng từ Random qua +MC đến +CS, cùng thứ tự với SQuAD 1.1 trong bài báo. Mô hình dense vẫn dẫn trên ViBidLQA-EQA.
-- **Khác biệt.** +CS có F1 cao nhất trong ba cấu hình cắt tỉa, còn +MC có EM cao nhất trong nhóm này. Table 2 gốc chỉ báo F1 cho SQuAD 1.1.
-- **Giả thuyết.** +CS có thể giúp mô hình dự đoán các span trùng nhiều token hơn với đáp án chuẩn. EM yêu cầu khớp hoàn toàn, nên xu hướng này cần được kiểm tra thêm trên dự đoán từng câu. [Kết quả và cấu hình ViBidLQA-EQA](experiments/RESULTS.md#4-kết-quả-thực-nghiệm-dataset-vibidlqa-eqa--table-2)
-
 ### PhoBERT-base-v2 trên VlogQA và UIT-VSFC
 
 [![VlogQA so chất lượng theo FLOPs và UIT-VSFC so tốc độ fine-tune với dense](figure/analysis/vietnamese-extensions.png)](figure/analysis/vietnamese-extensions.png)
@@ -86,7 +76,7 @@ Các hình trích từ bài báo đã được cắt theo vùng trình bày và 
 | **UIT-VSFC · Table 2** | +CS nhỉnh hơn Random về macro-F1 test. | +MC thấp hơn Random, còn accuracy có thứ hạng khác macro-F1. Nhãn hiếm có thể ảnh hưởng đến macro-F1, nhưng bảng gộp chưa xác định được lớp tạo ra chênh lệch. |
 | **UIT-VSFC · Figure 4** | Fine-tune nhanh hơn khi giữ ít FLOPs, cùng hướng với MNLI ở mức cắt sâu. | Ở 90% và 80%, bản cắt chậm hơn dense. Khi giảm ít phép tính, chi phí cố định và biến động thời gian GPU có thể lấn át phần tiết kiệm. |
 
-Hình chỉ gồm các phép quét theo FLOPs. Điểm ablation Table 2 nằm trong bảng nguồn. [Kết quả VlogQA, ViBidLQA-EQA và UIT-VSFC](experiments/RESULTS.md#kết-quả-thực-nghiệm-dataset-vlogqa)
+Hình chỉ gồm các phép quét theo FLOPs. Điểm ablation Table 2 nằm trong bảng nguồn. [Kết quả VlogQA](experiments/figure2/vlogqa/RESULTS.md) · [Kết quả UIT-VSFC](experiments/RESULTS.md#uit-vsfc-sentiment--table-2-phobert-base-v2)
 
 ## 3. Đối chiếu các limitations
 
