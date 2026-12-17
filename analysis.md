@@ -80,24 +80,42 @@ Hình chỉ gồm các phép quét theo FLOPs. Điểm ablation Table 2 nằm tr
 
 ## 3. Đối chiếu các limitations
 
-[![Chi phí tạo mask, cosine theo context và macro-F1 theo ngân sách calibration](figure/analysis/limitations.png)](figure/analysis/limitations.png)
-
-¹ Ô giữa báo trung bình của median cosine attention head theo layer, với 200 token đích mỗi cấu hình. Ô phải chọn ba cặp 100/200 token có chung cách lấy mẫu để thấy các đường đi theo hai hướng khác nhau. [Paper §6](https://aclanthology.org/2024.lrec-main.1162.pdf#page=9) · [Kết quả các limitations](README.md#thực-nghiệm-limitations)
+[Paper §6](https://aclanthology.org/2024.lrec-main.1162.pdf#page=9) · [Kết quả các limitations](README.md#thực-nghiệm-limitations)
 
 ### Limitation 1 · Chi phí khi mô hình lớn hơn
+
+| Dataset | PhoBERT-base (giây) | PhoBERT-large (giây) | Tỷ lệ thời gian tạo mask (large/base) |
+|---|---:|---:|---:|
+| ViBidLQA | 35,84 | 126,83 | **3,54×** |
+| UIT-VSFC | 39,87 | 132,18 | **3,32×** |
 
 - **So sánh và kết luận.** Hai phép profile **ủng hộ** limitation trong họ PhoBERT. Base → large làm thời gian tạo mask tăng hơn ba lần trên cả ViBidLQA và UIT-VSFC với cùng GPU và ngân sách calibration.
 - **Lý do.** Thời gian tăng tập trung ở cosine và ghép chiều attention head. Layer rộng hơn tạo nhiều cặp cần so sánh và layer nhiều hơn làm lặp lại phép tính. Hai kích thước hiện có chưa đủ để suy ra tốc độ tăng trên LLM lớn hơn. [Profile ViBidLQA](experiments/limitations/phobert_vibidlqa_profile/README.md) · [Profile UIT-VSFC](experiments/limitations/phobert_uit_vsfc/README.md#limit-1)
 
 ### Limitation 2 · Độ dài ngữ cảnh calibration
 
+Bảng báo trung bình các median cosine giữa attention head theo layer, với 200 token đích cho mỗi cấu hình.
+
+| Dataset · Mô hình | Context 128 token | Context 256 token | Context 512 token | Context 1.024 token |
+|---|---:|---:|---:|---:|
+| UVW-2026 · GPT-2 | **0,642** | — | 0,607 | **0,492** |
+| ViBidLQA · PhoBERT-large | **0,396** | **0,405** | — | — |
+
 - **So sánh và kết luận.** **Ủng hộ một phần.** Trên UVW, mở rộng context làm cosine giảm và dev PPL trước fine-tune tăng. Trên ViBidLQA, cosine lại tăng nhẹ từ 128 lên 256 token và thêm token đích vẫn cải thiện test F1. Trên UIT-VSFC, chỉ một câu thực sự có thêm nội dung khi mở cửa sổ.
 - **Lý do và giới hạn.** Độ dài cửa sổ chỉ có tác dụng khi mô hình nhận thêm nội dung thật. Context đến 1.024 token trên UVW cũng đặt ra điều kiện khác với cửa sổ 128–256 trên QA. UVW giữ cố định 200 token đích, nên phần giả thuyết về hiệu quả của việc thêm mẫu ở context dài chưa được đo ở đó. [Kết quả UVW](experiments/figure3/uvw/RESULTS.md#thực-nghiệm-mở-rộng) · [ViBidLQA](experiments/limitations/phobert_vibidlqa/RESULTS.md) · [UIT-VSFC](experiments/limitations/phobert_uit_vsfc/README.md#limit-2)
 
 ### Limitation 3 · Cách chọn dữ liệu calibration
 
+Ba cặp đối chứng trên UIT-VSFC dùng seed 2024. Cột cuối báo thay đổi macro-F1 test khi giảm ngân sách từ 200 xuống 100 token.
+
+| Cách lấy mẫu | Macro-F1 test ở 200 token (%) | Macro-F1 test ở 100 token (%) | Thay đổi (điểm phần trăm) |
+|---|---:|---:|---:|
+| Ngẫu nhiên | 80,34 | 78,52 | **−1,82** |
+| Phân tầng nhẹ theo nhãn | 78,10 | 79,21 | **+1,11** |
+| Quota 16% câu trung tính | 80,41 | 79,56 | **−0,85** |
+
 - **So sánh và kết luận.** **Ủng hộ độ nhạy với bộ mẫu.** Phân tầng nhẹ giúp rõ trên ViBidLQA và giúp nhẹ trên UVW. Trên UIT-VSFC, ngẫu nhiên dẫn trung bình qua ba seed so với phân tầng nhẹ theo nhãn ở 200 token, còn chia đều theo độ dài dẫn đầu ở 100 token.
-- **Khác biệt.** Thay chín câu trong khi giữ **191 câu cùng token đích** trên UIT-VSFC đã cải thiện macro-F1 test so với bộ quota gốc. Cấu hình mới chỉ nhỉnh hơn ngẫu nhiên ở seed đó. Giảm từ 200 xuống 100 token có thể giúp hoặc làm giảm điểm tùy cách lấy mẫu, như ô bên phải.
+- **Khác biệt.** Thay chín câu trong khi giữ **191 câu cùng token đích** trên UIT-VSFC đã cải thiện macro-F1 test so với bộ quota gốc. Cấu hình mới chỉ nhỉnh hơn ngẫu nhiên ở seed đó. Khi giảm từ 200 xuống 100 token, điểm tăng với phân tầng nhẹ theo nhãn và giảm ở hai cấu hình còn lại trong bảng.
 - **Giả thuyết.** Phân tầng theo số cửa sổ trên ViBidLQA có thể tăng độ phủ của ngữ cảnh cần cho QA. Nhãn và chủ đề trên UIT-VSFC là các biến đại diện cho độ đa dạng của mẫu, nên tăng quota chưa bảo đảm giữ thêm activation hữu ích. Các phép thử cho thấy thành phần bộ mẫu đáng kiểm soát; hiệu quả riêng của từng quota cần thêm phép lặp ghép cặp. [ViBidLQA theo nhóm](experiments/limitations/phobert_vibidlqa_sampling/RESULTS.md) · [UIT-VSFC 100 token](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-100-tokens/output?scriptVersionId=382515942) · [Ba seed](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-sentiment-3-seeds/output?scriptVersionId=382491688) · [So quota](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-uit-vsfc-neutral-quota-2024/output?scriptVersionId=382507503)
 
 #### PhoBERT-base trên ViBidLQA · Phân tầng calibration
