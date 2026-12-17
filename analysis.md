@@ -212,17 +212,33 @@ Test EM / F1 theo số cửa sổ của đoạn văn.
 
 #### PhoBERT-base trên UIT-VSFC
 
-Mỗi câu đóng góp một token đích. Hai bảng theo ngân sách dùng seed 2024 cho cả calibration và fine-tune.
+Mỗi câu đóng góp một token đích. Các bảng theo số câu dùng seed 2024 cho cả calibration và fine-tune.
 
-##### Ngân sách 200 và 400 token
+Đối chứng dense giữ 100% FLOPs, đạt macro-F1 dev 85,25%, accuracy test 94,22% và macro-F1 test 83,48%.
+
+##### 100 câu
+
+Cột cuối là macro-F1 test ở mức 100 trừ mức 200, tính theo điểm phần trăm. Bảy cấu hình có đối chứng 200 dùng tập con giữ nguyên token đích.
+
+| Lấy mẫu calibration | Số câu trung tính | FLOPs giữ lại | Test accuracy (%) | Test macro-F1 (%) | Test F1 trung tính (%) | Δ so với 200 |
+|---|---:|---:|---:|---:|---:|---:|
+| Ngẫu nhiên | 3 | 59,64% | 92,70 | 78,52 | 46,27 | −1,82 |
+| Phân tầng đều theo độ dài | 1 | 59,47% | **93,11** | **80,44** | **51,54** | — |
+| Phân tầng nhẹ theo độ dài | 1 | 59,72% | 92,96 | 79,79 | 49,81 | −0,28 |
+| Phân tầng đều theo chủ đề | 13 | 59,73% | 92,83 | 79,67 | 49,62 | +0,35 |
+| Phân tầng nhẹ theo chủ đề | 8 | 59,60% | 92,70 | 79,65 | 49,81 | +1,78 |
+| Phân tầng đều theo nhãn | 33 | 59,71% | 92,39 | 78,92 | 48,12 | −1,17 |
+| Phân tầng nhẹ theo nhãn | 11 | 59,71% | 92,77 | 79,21 | 48,28 | +1,11 |
+| Quota 16 câu trung tính | 16 | 59,72% | 92,67 | 79,56 | 49,62 | −0,85 |
+
+[Kết quả UIT-VSFC ở 100 token](README.md#ngân-sách-100-token)
+
+##### 200 câu
 
 | Lấy mẫu calibration | Số câu | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) |
 |---|---:|---:|---:|---:|---:|
-| Dense | — | 100% | 85,25 | 94,22 | 83,48 |
 | Ngẫu nhiên | 200 | 59,72% | 81,67 | 92,74 | 80,34 |
-| Ngẫu nhiên | 400 | 59,72% | 82,32 | 92,45 | 79,33 |
 | Phân tầng nhẹ theo độ dài | 200 | 59,70% | 84,41 | **92,96** | 80,08 |
-| Phân tầng nhẹ theo độ dài | 400 | 59,72% | 80,59 | 92,29 | 78,52 |
 | Phân tầng đều theo chủ đề | 200 | 59,72% | 81,49 | 92,74 | 79,32 |
 | Phân tầng nhẹ theo chủ đề | 200 | 59,70% | 82,34 | 92,32 | 77,88 |
 | Phân tầng đều theo nhãn | 200 | 59,42% | 84,42 | 92,77 | 80,09 |
@@ -241,26 +257,7 @@ Trong phép so quota ở 200 token, lượt lặp quota 23 cho cùng điểm the
 
 [Kết quả UIT-VSFC và dữ liệu gốc theo biến thể](experiments/limitations/phobert_uit_vsfc/README.md#kết-quả-limit-3-với-seed-2024)
 
-##### Ngân sách 100 token
-
-Cột cuối là macro-F1 test ở mức 100 trừ mức 200, tính theo điểm phần trăm. Bảy cấu hình có đối chứng 200 dùng tập con giữ nguyên token đích.
-
-| Lấy mẫu calibration | Số câu trung tính | FLOPs giữ lại | Test accuracy (%) | Test macro-F1 (%) | Test F1 trung tính (%) | Δ so với 200 |
-|---|---:|---:|---:|---:|---:|---:|
-| Ngẫu nhiên | 3 | 59,64% | 92,70 | 78,52 | 46,27 | −1,82 |
-| Phân tầng đều theo độ dài | 1 | 59,47% | **93,11** | **80,44** | **51,54** | — |
-| Phân tầng nhẹ theo độ dài | 1 | 59,72% | 92,96 | 79,79 | 49,81 | −0,28 |
-| Phân tầng đều theo chủ đề | 13 | 59,73% | 92,83 | 79,67 | 49,62 | +0,35 |
-| Phân tầng nhẹ theo chủ đề | 8 | 59,60% | 92,70 | 79,65 | 49,81 | +1,78 |
-| Phân tầng đều theo nhãn | 33 | 59,71% | 92,39 | 78,92 | 48,12 | −1,17 |
-| Phân tầng nhẹ theo nhãn | 11 | 59,71% | 92,77 | 79,21 | 48,28 | +1,11 |
-| Quota 16 câu trung tính | 16 | 59,72% | 92,67 | 79,56 | 49,62 | −0,85 |
-
-[Kết quả UIT-VSFC ở 100 token](README.md#ngân-sách-100-token)
-
-##### Ba seed ở 200 token
-
-Chỉ thay seed calibration, giữ seed fine-tune 2024.
+**Độ ổn định qua ba seed ở 200 câu.** Chỉ thay seed calibration, giữ seed fine-tune 2024.
 
 | Seed calibration | Test macro-F1 ngẫu nhiên (%) | Test macro-F1 phân tầng nhẹ (%) |
 |---|---:|---:|
@@ -270,6 +267,15 @@ Chỉ thay seed calibration, giữ seed fine-tune 2024.
 | Trung bình ± độ lệch chuẩn mẫu | **79,78 ± 0,58** | 78,89 ± 0,91 |
 
 [Kết quả UIT-VSFC qua ba seed](README.md#độ-ổn-định-qua-ba-seed-calibration)
+
+##### 400 câu
+
+| Lấy mẫu calibration | Số câu | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) |
+|---|---:|---:|---:|---:|---:|
+| Ngẫu nhiên | 400 | 59,72% | 82,32 | 92,45 | 79,33 |
+| Phân tầng nhẹ theo độ dài | 400 | 59,72% | 80,59 | 92,29 | 78,52 |
+
+[Kết quả UIT-VSFC ở 400 câu](experiments/limitations/phobert_uit_vsfc/results/limit3/seed_2024/length/results.json)
 
 - **So sánh và kết luận.** **Ủng hộ độ nhạy với bộ mẫu.** Phân tầng nhẹ giảm nhẹ test PPL trên UVW và tăng test F1 **19,54 điểm** trên ViBidLQA ở 200 token. Trên UIT-VSFC, ngẫu nhiên dẫn trung bình qua ba seed ở mức 200 so với phân tầng nhẹ theo nhãn, còn phân tầng đều theo độ dài dẫn đầu ở mức 100.
 - **Khác biệt.** Trên UIT-VSFC, tăng quota trung tính từ 23 lên 32 giúp macro-F1 test tăng **2,31 điểm**, cao hơn ngẫu nhiên **0,07 điểm** ở cùng seed. Khi giảm từ 200 xuống 100 token, macro-F1 test tăng ở **3/7** cặp có đối chứng.
