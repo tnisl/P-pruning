@@ -16,9 +16,17 @@ Các hình trích từ bài báo đã được cắt theo vùng trình bày và 
 
 ### Table 2 · Phân cụm và chọn đại diện
 
-| Bài báo · Table 2 | Tái thực nghiệm · Mức tăng so với Random |
-|---|---|
-| [![Table 2 gốc gồm điểm và chênh lệch với Random](figure/analysis/paper/table-2.png)](figure/analysis/paper/table-2.png) | [![Chênh lệch giữa hai ablation và Random trên năm tác vụ đã chạy](figure/analysis/table-2-reproduced.png)](figure/analysis/table-2-reproduced.png) |
+[![Table 2 gốc gồm điểm và chênh lệch với Random](figure/analysis/paper/table-2.png)](figure/analysis/paper/table-2.png)
+
+Bảng tái thực nghiệm dùng mục tiêu giữ 60% FLOPs cho các cấu hình pruning. Số trong ngoặc là chênh lệch so với Random trên thang 0–100, tính trước khi làm tròn. Điểm in đậm là điểm cao nhất trong các cấu hình pruning của từng tác vụ.
+
+| Tác vụ | Chỉ số | BERT-base | Random | +MC | +CS |
+|---|---|---:|---:|---:|---:|
+| MRPC | Accuracy (%) | 85,78 | 76,96 | 81,13 (+4,17) | **85,78 (+8,82)** |
+| SST-2 | Accuracy (%) | 93,12 | 91,40 | **92,43 (+1,03)** | 91,40 (0,00) |
+| QNLI | Accuracy (%) | 91,32 | 85,56 | **88,76 (+3,20)** | 88,63 (+3,08) |
+| STS-B | Spearman × 100 | 87,49 | 82,51 | 84,67 (+2,16) | **86,29 (+3,79)** |
+| SQuAD 1.1 | F1 (%) | 88,03 | 84,09 | 84,86 (+0,77) | **85,55 (+1,46)** |
 
 - **So sánh.** Tác dụng của phân cụm (+MC) lặp lại trên năm tác vụ đã chạy. Chọn đại diện theo activation (+CS) cải thiện tiếp trên MRPC, STS-B và SQuAD.
 - **Khác biệt.** Trên SST-2, +CS cao hơn +MC trong bài báo nhưng xếp sau +MC ở bản tái thực nghiệm. Trên QNLI, cả hai cùng cho +MC nhỉnh hơn +CS.
