@@ -10,7 +10,7 @@ import torch
 from datasets import load_dataset
 from huggingface_hub import HfApi, hf_hub_download
 from pyvi import ViTokenizer
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import accuracy_score, f1_score, classification_report, confusion_matrix
 from torch.utils.data import DataLoader
 from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
                           Trainer, TrainingArguments, default_data_collator, set_seed)
@@ -32,6 +32,57 @@ import mask_tuning
 from utils.arch import MaskNeurons
 
 MODEL = "vinai/phobert-base"
+XLM_MODEL = "FacebookAI/xlm-roberta-base"
+
+
+class TimingTrainer(Trainer):
+    """Diagnostic only: disjoint eval/save/load timers within Trainer.train."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.phase_seconds = {"dev_evaluation": 0., "checkpoint_save": 0., "best_checkpoint_load": 0.}
+        self.step_events = []
+        self.step_count = 0
+
+    def _timed(self, name, function, *args, **kwargs):
+        torch.cuda.synchronize()
+        started = time.perf_counter()
+        try:
+            return function(*args, **kwargs)
+        finally:
+            torch.cuda.synchronize()
+            self.phase_seconds[name] += time.perf_counter() - started
+
+    def evaluate(self, *args, **kwargs):
+        return self._timed("dev_evaluation", super().evaluate, *args, **kwargs)
+
+    def _save_checkpoint(self, *args, **kwargs):
+        return self._timed("checkpoint_save", super()._save_checkpoint, *args, **kwargs)
+
+    def _load_best_model(self, *args, **kwargs):
+        return self._timed("best_checkpoint_load", super()._load_best_model, *args, **kwargs)
+
+    def training_step(self, *args, **kwargs):
+        self.step_count += 1
+        # Exclude initial warmup; sample without synchronizing every train step.
+        sampled = 20 < self.step_count <= 120
+        if sampled:
+            begin, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+            begin.record()
+        value = super().training_step(*args, **kwargs)
+        if sampled:
+            end.record()
+            self.step_events.append((begin, end))
+        return value
+
+    def timing_report(self, elapsed, train_output):
+        values = [a.elapsed_time(b) for a, b in self.step_events]
+        return {"phases_seconds": dict(self.phase_seconds),
+                "train_and_other_seconds": elapsed - sum(self.phase_seconds.values()),
+                "hf_train_runtime": train_output.metrics.get("train_runtime"),
+                "sampled_forward_backward_steps": len(values),
+                "forward_backward_median_ms": float(np.median(values)) if values else None,
+                "forward_backward_p90_ms": float(np.percentile(values, 90)) if values else None,
+                "note": "CUDA event samples include forward/backward, exclude optimizer, data loading, evaluation and saving. Phase timers synchronize CUDA; diagnostic wall times have instrumentation overhead."}
 
 
 def load_uit_vsfc():
@@ -82,12 +133,14 @@ def main(args):
         if len(candidates) != 1:
             raise RuntimeError(f"Expected one complete PhoBERT checkpoint under /kaggle/input; found {candidates}")
         model_name = str(candidates[0])
-    token = False if local_only or args.model == MODEL else None
+    xlm = args.model == XLM_MODEL
+    token = False if local_only or xlm or args.model == MODEL else None
     print(f"Loading model {model_name}", flush=True)
     tokenizer = AutoTokenizer.from_pretrained(model_name, token=token, local_files_only=local_only)
     raw = load_uit_vsfc()
     def encode(batch):
-        encoded = tokenizer([ViTokenizer.tokenize(x) for x in batch["sentence"]],
+        sentences = batch["sentence"] if xlm else [ViTokenizer.tokenize(x) for x in batch["sentence"]]
+        encoded = tokenizer(sentences,
                             padding="max_length", truncation=True, max_length=128)
         encoded["labels"] = batch["sentiment"]
         return encoded
@@ -97,12 +150,43 @@ def main(args):
         data = {key: split.select(range(min(len(split), 128))) for key, split in data.items()}
     print("DATA", gpu, {key: len(split) for key, split in data.items()}, flush=True)
     out = Path("/kaggle/working")
-    from tempfile import mkdtemp
+    part_suffix = "-" + args.figure4_part if args.experiment == "figure4" and args.figure4_part != "all" else ""
+    if xlm:
+        part_suffix += "-xlmr-base"
+    if args.sampling_tokens != 200:
+        part_suffix += f"-t{args.sampling_tokens}"
+    reference = None
+    if args.neutral_reference:
+        if (args.experiment, args.seed, args.sampling_tokens, args.smoke) != ("table2", 42, 200, False):
+            raise ValueError("Neutral control requires Table 2, seed 42, 200 tokens and full data")
+        from neutral_control import load_reference, sample_neutral, fixed_clusters, representatives
+        reference = load_reference(Path(args.neutral_reference))
+        part_suffix += "-neutral32"
+    result_dir = out / "results" / f"uit-vsfc-{args.experiment}{part_suffix}-seed{args.seed}"
+    result_dir.mkdir(parents=True, exist_ok=True)
+    run_config = {
+        "experiment": args.experiment, "seed": args.seed, "model": args.model,
+        "epochs": 1 if args.smoke else 4, "learning_rate": 2e-5,
+        "train_batch_size": 16, "eval_batch_size": 16, "max_length": 128,
+        "fp16": True, "checkpoint_selection": "dev macro_f1",
+        "gpu": gpu, "splits": {key: len(split) for key, split in data.items()},
+        "smoke": args.smoke,
+        "calibration_tokens": args.sampling_tokens,
+        "neutral_token_quota": 32 if reference else None,
+        "figure4_part": args.figure4_part if args.experiment == "figure4" else None,
+        "fine_tuning_time_scope": "Trainer.train wall time, including epoch dev evaluation and checkpoint saving; excludes pruning and final dev/test prediction",
+        "speedup_definition": "same-job same-seed dense fine_tuning_seconds / pruned fine_tuning_seconds",
+    }
+    (result_dir / "run_config.json").write_text(json.dumps(run_config, indent=2), encoding="utf-8")
+    print("RUN CONFIG", json.dumps(run_config), flush=True)
+    from tempfile import mkdtemp, TemporaryDirectory
     work = Path(mkdtemp(prefix="uit-vsfc-"))
     work.mkdir(exist_ok=True)
     def save(path, value):
+        (result_dir / Path(path).name).write_text(json.dumps(value, indent=2), encoding="utf-8")
         print("CALIBRATION", json.dumps({k:v for k,v in value.items() if k != "train_window_indices"}), flush=True)
     shared = None
+    padding_masks = None
     calibration_seconds = 0.0
 
     def metrics(predictions, labels):
@@ -118,12 +202,13 @@ def main(args):
             eval_strategy="epoch", save_strategy="epoch", save_total_limit=1,
             load_best_model_at_end=True, metric_for_best_model="macro_f1",
             fp16=True, report_to=[], seed=args.seed)
-        return Trainer(model=model, args=settings, train_dataset=data["train"],
+        trainer_class = TimingTrainer if args.figure4_part == "diagnose" else Trainer
+        return trainer_class(model=model, args=settings, train_dataset=data["train"],
                        eval_dataset=data["validation"], data_collator=default_data_collator,
                        compute_metrics=lambda pred: metrics(pred.predictions, pred.label_ids))
 
     def transform(model, dataset, tokenizer, run_dir):
-        nonlocal shared, calibration_seconds
+        nonlocal shared, calibration_seconds, padding_masks
         torch.cuda.synchronize()
         pruning_start = time.perf_counter()
         _, config = architecture(model)
@@ -140,8 +225,13 @@ def main(args):
             start = time.perf_counter()
             arch, _ = architecture(model)
             loader = DataLoader(calibration, batch_size=16, shuffle=False, collate_fn=default_data_collator)
-            attention, neurons = collect_hidden_states(arch, loader)
-            order = random.sample(range(len(attention[0])), 200)
+            positions = None
+            if reference:
+                labels = [dataset[i]["labels"] for i in indices]
+                positions, audit = sample_neutral(calibration, labels, random.getstate())
+                save(out / "neutral-sample.json", audit)
+            attention, neurons = collect_hidden_states(arch, loader, selected_tokens=positions)
+            order = random.sample(range(len(attention[0])), args.sampling_tokens)
             attention = [v[order] for v in attention]
             neurons = [v[order] for v in neurons]
             model.cpu()
@@ -150,7 +240,7 @@ def main(args):
             _, ht = derive_head_tree(config, attention)
             _, nt = derive_neuron_tree(config, neurons)
             shared = attention, neurons, ht, nt
-            save(out / "calibration.json", {"train_window_indices": indices, "sampled_tokens": 200,
+            save(out / "calibration.json", {"train_window_indices": indices, "sampled_tokens": args.sampling_tokens,
                 "seconds": time.perf_counter() - start, "seed": args.seed})
             calibration_seconds = time.perf_counter() - pruning_start
             pruning_start = time.perf_counter()
@@ -167,10 +257,21 @@ def main(args):
         if ta < hc * config["layer_num"] or tf < nc * config["layer_num"]:
             ta, tf = ratio * ac, ratio * fc
             allocation = "proportional_retention_fallback"
-        _, hm = calculate_retained_head(seq_len, config, ta, ht, attention)
-        _, nm = calculate_retained_neuron(seq_len, config, tf, nt, neurons)
+        if method == "cs_pad8":
+            old_heads, old_neurons, head_clusters, neuron_clusters = padding_masks
+            hm, nm = old_heads.clone(), old_neurons.clone()
+        elif reference:
+            allocation = "fixed_old_random_layer_counts"
+            head_clusters = fixed_clusters(ht, reference["head_mask"], config["head_num"])
+            neuron_clusters = fixed_clusters(nt, reference["neuron_mask"], config["d_ffn"])
+            rng = random.Random(args.seed)
+            hm = representatives(head_clusters, attention, config["head_size"], method, rng)
+            nm = representatives(neuron_clusters, neurons, 1, method, rng)
+        else:
+            _, hm = calculate_retained_head(seq_len, config, ta, ht, attention)
+            _, nm = calculate_retained_neuron(seq_len, config, tf, nt, neurons)
         layers = config["layer_num"]
-        if method == "mc":
+        if method == "mc" and not reference:
             rng = random.Random(args.seed)
             for mask, trees, cost, target in [(hm, ht, hc, ta), (nm, nt, nc, tf)]:
                 _, clusters = _budget_clusters(trees, mask.shape[1], cost, target)
@@ -190,6 +291,22 @@ def main(args):
         actual = (hc * hm.sum().item() + nc * nm.sum().item()) / (ac + fc)
         if actual > ratio + 1e-6:
             raise ValueError("Mask exceeds FLOPs budget")
+        # Preserve exact masks/cluster assignments for attribution, not just final scores.
+        if not reference and method != "cs_pad8":
+            _, head_clusters = _budget_clusters(ht, hm.shape[1], hc, ta)
+            _, neuron_clusters = _budget_clusters(nt, nm.shape[1], nc, tf)
+        elif reference and (abs(actual - reference["actual"]) > 1e-8
+              or any(mask.sum(1).int().tolist() != [sum(row) for row in reference[key]]
+                     for key, mask in [("head_mask", hm), ("neuron_mask", nm)])):
+            raise RuntimeError("Control mask disagrees with old Random budget")
+        if args.figure4_part == "padding" and method == "cs":
+            padding_masks = (hm.clone(), nm.clone(), head_clusters, neuron_clusters)
+        audit = {"method": method, "target": ratio, "actual": actual,
+                 "allocation": allocation, "original_targets": original_targets,
+                 "head_mask": hm.int().tolist(), "neuron_mask": nm.int().tolist(),
+                 "head_clusters": [x.tolist() for x in head_clusters],
+                 "neuron_clusters": [x.tolist() for x in neuron_clusters]}
+        (result_dir / f'mask-{method}-{ratio}.json').write_text(json.dumps(audit), encoding='utf-8')
         arch, _ = architecture(model)
         arch.prune(hm, nm)
         torch.cuda.synchronize()
@@ -201,49 +318,117 @@ def main(args):
                     or arch.get_ffn1(layer).out_features != neurons_kept
                     or arch.get_ffn2(layer).in_features != neurons_kept):
                 raise RuntimeError(f"Pruned dimensions disagree with masks at layer {layer + 1}")
+        if method == "cs_pad8":
+            from speed_probe import pad_ffn
+            pad_ffn(model, 8)
+            widths = [arch.get_ffn1(layer).out_features for layer in range(layers)]
+            if any(w % 8 or w - int(nm[layer].sum()) not in range(8) for layer, w in enumerate(widths)):
+                raise RuntimeError("Unexpected padded FFN widths")
+            timing.update(mask_actual=actual, actual=(hc * hm.sum().item() + nc * sum(widths)) / (ac + fc),
+                          padded_ffn_widths=widths)
         print(f"PRUNED target={ratio:.1f} actual={actual:.6f} "
               f"FFN neurons per layer={nm.sum(1).int().tolist()}", flush=True)
         return model
 
 
+    if args.experiment == 'figure4' and args.figure4_part == 'benchmark':
+        from speed_probe import probe
+        set_seed(args.seed)
+        dense = AutoModelForSequenceClassification.from_pretrained(
+            model_name, num_labels=3, attn_implementation='eager', token=token, local_files_only=local_only)
+        batch = default_data_collator([data['train'][i] for i in range(16)])
+        import copy
+        for ratio in (.9, .8):
+            method = 'cs'
+            timing = {}
+            pruned = transform(copy.deepcopy(dense), data['train'], tokenizer, work)
+            probe(dense, pruned, batch, result_dir / f'probe-{ratio}', args.seed)
+            del pruned
+        return
+
     runs = [("baseline", 1.)]
     runs += [(m, .6) for m in ("random", "mc", "cs")] if args.experiment == "table2" else [
         ("cs", r) for r in (.9,.8,.7,.6,.5,.4,.3,.2)]
+    if args.experiment == "figure4" and args.figure4_part == "diagnose":
+        runs = [("baseline", 1.), ("cs", .9)]
+        print("DIAG ENV", json.dumps({"torch": torch.__version__, "cuda": torch.version.cuda,
+              "cudnn": torch.backends.cudnn.version(), "gpu": gpu}), flush=True)
+    if args.experiment == "figure4" and args.figure4_part == "padding":
+        runs = [("baseline", 1.), ("cs", .9), ("cs_pad8", .9)]
+    if reference:
+        runs = [("mc", .6), ("cs", .6)]
     baseline_time = None
+    results = []
     checkpoint = work / "dense"
     for method, ratio in runs:
-        print(f"START {method} FLOPs={ratio}", flush=True)
+        print(f"START {method} FLOPs={ratio} seed={args.seed}", flush=True)
         set_seed(args.seed)
         timing = {"actual": ratio}
         model = AutoModelForSequenceClassification.from_pretrained(
             model_name, num_labels=3, attn_implementation="eager", token=token, local_files_only=local_only)
         if method != "baseline":
             model = transform(model, data["train"], tokenizer, work)
-        trainer = trainer_for(model, f"{method}-{ratio}")
+        # XLM-R checkpoints are large; retain only the active run's checkpoints.
+        checkpoint_dir = TemporaryDirectory(dir=work) if xlm else None
+        run_name = Path(checkpoint_dir.name).name if checkpoint_dir else f"{method}-{ratio}"
+        trainer = trainer_for(model, run_name)
+        if isinstance(trainer, TimingTrainer):
+            print("DIAG SHAPES", json.dumps({"method": method,
+                  "parameters": sum(p.numel() for p in model.parameters()),
+                  "linear_weights": {n: list(m.weight.shape) for n, m in model.named_modules()
+                                     if isinstance(m, torch.nn.Linear)}}), flush=True)
         torch.cuda.synchronize()
         start = time.perf_counter()
-        trainer.train()
+        train_output = trainer.train()
         torch.cuda.synchronize()
         elapsed = time.perf_counter() - start
+        if isinstance(trainer, TimingTrainer):
+            timing["diagnostic"] = trainer.timing_report(elapsed, train_output)
+            print("DIAG TIMING", json.dumps({"method": method, **timing["diagnostic"]}), flush=True)
         if method == "baseline":
             baseline_time = elapsed
-            if args.experiment == "figure4":
+            if args.experiment == "figure4" and args.figure4_part == "all":
                 trainer.save_model(str(checkpoint))
         scores = {}
         for split in ("validation", "test"):
             prediction = trainer.predict(data[split])
             scores["dev" if split == "validation" else split] = metrics(
                 prediction.predictions, prediction.label_ids)
-        result = dict(method=method, target=ratio, fine_tuning_seconds=elapsed,
-                      speedup=baseline_time / elapsed, **timing, **scores)
+            predicted = prediction.predictions.argmax(-1)
+            detail = {"gold": prediction.label_ids.tolist(), "prediction": predicted.tolist(),
+                      "confusion_matrix": confusion_matrix(prediction.label_ids, predicted, labels=[0,1,2]).tolist(),
+                      "classification_report": classification_report(prediction.label_ids, predicted,
+                          labels=[0,1,2], output_dict=True, zero_division=0)}
+            (result_dir / f'predictions-{method}-{ratio}-{split}.json').write_text(
+                json.dumps(detail), encoding='utf-8')
+            print('CLASS REPORT', method, ratio, split, json.dumps(detail['classification_report']), flush=True)
+        result = dict(method=method, seed=args.seed, target=ratio, fine_tuning_seconds=elapsed,
+                      speedup=baseline_time / elapsed if baseline_time is not None else None, **timing, **scores)
+        results.append(result)
+        with (result_dir / "results.jsonl").open("a", encoding="utf-8") as file:
+            file.write(json.dumps(result) + "\n")
+        temporary = result_dir / "results.tmp.json"
+        temporary.write_text(json.dumps({"config": run_config, "results": results}, indent=2),
+                             encoding="utf-8")
+        temporary.replace(result_dir / "results.json")
         print("DONE TABLE2" if args.experiment == "table2" else "DONE FIGURE4 RIGHT",
               json.dumps(result), flush=True)
-        if args.experiment == "figure4" and method == "cs" and ratio in (.2,.6):
+        if (args.experiment == "figure4" and args.figure4_part == "all"
+                and method == "cs" and ratio in (.2,.6)):
             print("DONE FIGURE4 LEFT", json.dumps(result | {"method":"ours"}), flush=True)
         del trainer, model
+        if checkpoint_dir:
+            checkpoint_dir.cleanup()
         gc.collect()
         torch.cuda.empty_cache()
-    if args.experiment == "figure4":
+    print(f"SAVED RESULTS seed={args.seed}: {result_dir}", flush=True)
+    print("SUMMARY: method | seed | dev accuracy | dev macro-F1 | test accuracy | test macro-F1",
+          flush=True)
+    for result in results:
+        print(f"SUMMARY {result['method']} | {args.seed} | "
+              f"{result['dev']['accuracy']:.2f} | {result['dev']['macro_f1']:.2f} | "
+              f"{result['test']['accuracy']:.2f} | {result['test']['macro_f1']:.2f}", flush=True)
+    if args.experiment == "figure4" and args.figure4_part == "all":
         postprune(checkpoint, data, trainer_for, metrics, args.seed)
 
 
@@ -314,8 +499,11 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--experiment", choices=["table2", "figure4"], required=True)
-    parser.add_argument("--model", choices=[MODEL, "vinai/phobert-base-v2"], default=MODEL)
+    parser.add_argument("--model", choices=[MODEL, "vinai/phobert-base-v2", XLM_MODEL], default=MODEL)
     parser.add_argument("--kaggle-checkpoint", action="store_true")
     parser.add_argument("--seed", type=int, default=2024)
+    parser.add_argument("--figure4-part", choices=["all", "right", "diagnose", "benchmark", "padding"], default="all")
+    parser.add_argument("--neutral-reference")
+    parser.add_argument("--sampling_tokens", type=int, default=200)
     parser.add_argument("--smoke", action="store_true")
     main(parser.parse_args())

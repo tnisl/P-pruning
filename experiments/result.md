@@ -255,12 +255,36 @@ PhoBERT-base-v2, seed 2024, learning rate 2e-5, batch train/eval 16/8, 4 epoch, 
 
 ## UIT-VSFC Sentiment — Table 2 (PhoBERT-base-v2)
 
+### Seed 2024
+
 | Cấu hình | FLOPs mục tiêu | Accuracy Dev (%) | Macro-F1 Dev (%) | Accuracy Test (%) | Macro-F1 Test (%) |
 |---|---:|---:|---:|---:|---:|
 | Baseline | 1.0 | 95.45 | 87.30 | 94.09 | 83.96 |
 | Random | 0.6 | 94.69 | 84.04 | 93.52 | 81.26 |
 | +MC | 0.6 | 93.49 | 80.75 | 91.69 | 76.61 |
 | +CS | 0.6 | 94.19 | 84.40 | 93.30 | 81.51 |
+
+### Seed 42
+
+| Cấu hình | FLOPs mục tiêu | Accuracy Dev (%) | Macro-F1 Dev (%) | Accuracy Test (%) | Macro-F1 Test (%) |
+|---|---:|---:|---:|---:|---:|
+| Baseline | 1.0 | 95.33 | 87.05 | 94.35 | 83.92 |
+| Random | 0.6 | 94.76 | 86.66 | 93.11 | 81.10 |
+| +MC | 0.6 | 93.81 | 81.51 | 92.07 | 77.60 |
+| +CS | 0.6 | 94.50 | 84.38 | 92.74 | 79.49 |
+
+Kết quả từ log `SUMMARY`, lưu trên Kaggle tại `/kaggle/working/results/uit-vsfc-table2-seed42`.
+
+### Seed 123
+
+| Cấu hình | FLOPs mục tiêu | Accuracy Dev (%) | Macro-F1 Dev (%) | Accuracy Test (%) | Macro-F1 Test (%) |
+|---|---:|---:|---:|---:|---:|
+| Baseline | 1.0 | 95.45 | 86.98 | 94.13 | 83.03 |
+| Random | 0.6 | 94.57 | 86.11 | 93.56 | 82.00 |
+| +MC | 0.6 | 92.61 | 79.14 | 91.03 | 75.62 |
+| +CS | 0.6 | 94.31 | 85.29 | 92.14 | 78.55 |
+
+Kết quả từ log `SUMMARY`, lưu trên Kaggle tại `/kaggle/working/results/uit-vsfc-table2-seed123`.
 
 ## UIT-VSFC Sentiment - Figure 4 (PhoBERT-base-v2, T4)
 
@@ -290,3 +314,15 @@ PhoBERT-base-v2, seed 2024, learning rate 2e-5, batch train/eval 16/8, 4 epoch, 
 | KCM head extension | 0.2 | 11.30 | 51.17 | 22.99 | 50.57 | 22.90 |
 
 Ours 0.6 lấy từ dòng `DONE FIGURE4 LEFT` và Ours 0.2 lấy từ dòng `DONE FIGURE4 RIGHT`. Hai dòng đều có đủ thời gian pruning, fine-tune và điểm dev/test. KCM tại 0.2 là bản mở rộng có cắt attention head ngẫu nhiên.
+
+## UIT-VSFC — Kết luận và hướng kiểm chứng
+
+**Table 2 · Chất lượng.** Trung bình ba seed, +MC thấp hơn Random **1,80 điểm Accuracy** và **4,84 điểm Macro-F1** trên test. +CS cải thiện so với +MC nhưng vẫn thấp hơn Random trung bình **0,67 điểm Accuracy** và **1,60 điểm Macro-F1**. Lớp trung lập chỉ chiếm khoảng **4% tập train**. Đây là một giả thuyết về độ đại diện của calibration.
+
+- **Data.** So khoảng cách với Random giữa hai lượt **200 và 1.000 token calibration**, rồi xem lỗi từng câu và F1/recall từng lớp. Nếu lớp trung lập mất điểm nhiều, thử tăng tỷ lệ câu trung lập khi giữ nguyên số token, độ dài câu tương đương và số head/neuron giữ lại mỗi layer.
+- **Model.** Giữ UIT-VSFC, tokenizer và cấu hình pruning, rồi lặp lại Random/+MC/+CS với một checkpoint tương thích khác để kiểm tra ảnh hưởng của PhoBERT-base-v2 lên khoảng cách so với Random.
+
+**Figure 4 phải · Tốc độ.** Ở seed 42, mức **0.9 chậm hơn baseline 7,7%** khi đo fine-tune, còn **0.8 gần ngang baseline (0,99×)**. Trên cùng T4 và cùng batch, cắt riêng attention nhanh hơn baseline, còn cắt riêng FFN thì chậm hơn. Đệm chiều FFN lên bội 8 giảm thời gian forward/backward từ **107,30 xuống 93,38 ms** ở 0.9 và từ **113,41 xuống 96,90 ms** ở 0.8. Kích thước ma trận FFN sau cắt góp phần gây chậm.
+
+- **Ma trận.** Đo lại fine-tune với **dense, 0.9 gốc và 0.9 đệm FFN** trong cùng điều kiện để xem phần tăng tốc trên batch có duy trì trong cả vòng train.
+- **Data và model.** Giữ PhoBERT và batch đo, chỉ đổi mẫu calibration rồi so kích thước FFN từng layer và thời gian. Để kiểm riêng checkpoint, giữ calibration và batch đo rồi đổi checkpoint tương thích. Nếu có mask MNLI 0.9, dùng để đối chiếu kích thước từng layer vì MNLI vẫn tăng tốc trên T4.

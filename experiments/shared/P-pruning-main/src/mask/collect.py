@@ -9,7 +9,7 @@ from tqdm import tqdm
 logger = logging.getLogger()
 
 
-def collect_hidden_states(arch: Architecture, dataloader):
+def collect_hidden_states(arch: Architecture, dataloader, selected_tokens=None):
     model_config = arch.model_config
     sampled = 200
     for index, arg in enumerate(sys.argv[1:]):
@@ -25,6 +25,11 @@ def collect_hidden_states(arch: Architecture, dataloader):
     # mask.py normally draws these indices after collecting every activation.
     # The forward passes below are in eval mode and do not consume Python random state.
     selected_indices = random.sample(range(total_tokens), sampled)
+    if selected_tokens is not None:
+        selected_indices = list(selected_tokens)
+        if (len(selected_indices) != sampled or len(set(selected_indices)) != sampled
+                or any(i < 0 or i >= total_tokens for i in selected_indices)):
+            raise ValueError("Invalid explicit calibration token positions")
     state = random.getstate()
     downstream_order = random.sample(range(sampled), sampled)
     random.setstate(state)
