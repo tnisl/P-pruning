@@ -134,13 +134,13 @@ Cả hai dataset dùng cùng thiết kế đối chứng giữa PhoBERT-base và
 
 #### GPT-2 trên UVW-2026
 
-Ba cấu hình dùng cùng 200 token đích, với cửa sổ kết thúc ở cùng token trong mỗi bài viết. Cosine là trung bình các median theo tầng.
+Ba cấu hình dùng cùng 200 token đích, với cửa sổ kết thúc ở cùng token trong mỗi bài viết. Cosine là trung bình các median theo tầng. Số liệu dưới đây đã được tái lập trùng khớp trên [phiên song song 2×T4 v2](https://www.kaggle.com/code/cymeu4l0t/p-pruning-limit2-parallel-2gpu).
 
-| Context calibration (token) | FLOPs giữ lại | Cosine attention / FFN | Dev PPL trước fine-tune | Dev PPL sau fine-tune | Test PPL sau fine-tune |
-| :-- | --: | --: | --: | --: | --: |
-| 128 | 59,982% | **0,642 / 0,604** | **232,57** | 5,3437 | 5,7860 |
-| 512 | 59,940% | 0,607 / 0,535 | 315,86 | 5,3765 | 5,8075 |
-| 1.024 | 59,919% | **0,492 / 0,490** | **546,47** | 5,3875 | 5,8174 |
+| Context calibration (token) | FLOPs giữ lại | Cosine attention / FFN | Jaccard so với 512 (head / neuron) | Dev PPL trước fine-tune | Dev PPL sau fine-tune | Test PPL sau fine-tune |
+| :-- | --: | --: | --: | --: | --: | --: |
+| 128 | 59,982% | **0,642 / 0,604** | 0,9355 / 0,6775 | **232,57** | 5,3437 | 5,7860 |
+| 512 | 59,940% | 0,607 / 0,535 | 1,0000 / 1,0000 | 315,86 | 5,3765 | 5,8075 |
+| 1.024 | 59,919% | **0,492 / 0,490** | 0,8605 / 0,5158 | **546,47** | 5,3875 | 5,8174 |
 
 [Kết quả UVW](experiments/figure3/uvw/RESULTS.md#thực-nghiệm-mở-rộng)
 
@@ -159,25 +159,36 @@ Hai cửa sổ dùng chung token đích. Bộ 200 là tập con của bộ 400. 
 
 #### PhoBERT-large trên UIT-VSFC
 
-Hai cửa sổ dùng chung token đích. Đánh giá và fine-tune đều dùng đầu vào 256 token.
+Hai cửa sổ dùng chung token đích. Đánh giá và fine-tune đều dùng đầu vào 256 token. Cosine là trung bình các median theo 24 tầng từ JSON gốc.
 
-| Đầu vào / token đích | FLOPs giữ lại | Dev accuracy | Dev macro-F1 | Test accuracy | Test macro-F1 | Fine-tune (phút:giây) |
-|---|---:|---:|---:|---:|---:|---:|
-| 128 / 200 | 59,57% | 94,76% | 84,50 | 93,78% | **83,30** | 21:46 |
-| 128 / 400 | 59,85% | 95,33% | 86,08 | 93,65% | 82,27 | 21:39 |
-| 256 / 200 | 59,86% | 94,95% | 85,59 | 93,59% | 82,42 | 21:30 |
-| 256 / 400 | 59,86% | 95,33% | 86,11 | 93,81% | 82,55 | 21:41 |
+| Đầu vào / token đích | FLOPs giữ lại | Cosine attention / FFN | Dev accuracy | Dev macro-F1 | Test accuracy | Test macro-F1 | Fine-tune (phút:giây) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 128 / 200 | 59,57% | 0,3870 / 0,1945 | 94,76% | 84,50 | 93,78% | **83,30** | 21:46 |
+| 128 / 400 | 59,85% | 0,3676 / 0,1858 | 95,33% | 86,08 | 93,65% | 82,27 | 21:39 |
+| 256 / 200 | 59,86% | 0,3871 / 0,1944 | 94,95% | 85,59 | 93,59% | 82,42 | 21:30 |
+| 256 / 400 | 59,86% | 0,3676 / 0,1858 | 95,33% | 86,11 | 93,81% | 82,55 | 21:41 |
 
 [Kết quả UIT-VSFC](experiments/limitations/phobert_uit_vsfc/README.md#limit-2)
 
-- **So sánh và kết luận.** **Ủng hộ một phần.** Trên UVW, context dài làm cosine giảm và dev PPL ngay sau pruning tăng rõ, còn chênh lệch test PPL sau fine-tune chỉ **0,0314** giữa hai đầu dải. Trên ViBidLQA, cosine tăng nhẹ khi mở cửa sổ và tăng từ 200 lên 400 token đích vẫn giúp test F1 ở cả hai cửa sổ. Trên UIT-VSFC, **128/200** đạt macro-F1 test cao nhất.
+#### PhoBERT-base-v2 trên UIT-VSFC (mirror công khai)
+
+Đối chứng bổ sung dùng `minhtt/phobert-base-v2` (rev `108d4528`), cùng thiết lập hai cửa sổ dùng chung token đích, seed 2024, mục tiêu giữ 60% FLOPs và $\lambda = 5$. Cosine là trung bình các median theo 12 tầng. [Phiên song song 2×T4 v2](https://www.kaggle.com/code/cymeu4l0t/p-pruning-limit2-parallel-2gpu)
+
+| Đầu vào / token đích | FLOPs giữ lại | Cosine attention / FFN | Dev accuracy | Dev macro-F1 | Test accuracy | Test macro-F1 | Test F1 trung tính | Fine-tune (phút:giây) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 128 / 200 | 59,68% | 0,3235 / 0,3223 | 93,87% | 82,03 | 92,55% | 78,71 | 47,24% | 8:39 |
+| 128 / 400 | 59,66% | 0,2962 / 0,3068 | 94,50% | 83,75 | **93,05%** | **79,91** | **50,00%** | 7:49 |
+| 256 / 200 | 59,70% | 0,3234 / 0,3223 | 93,81% | 81,37 | 92,61% | 78,54 | 46,39% | 7:44 |
+| 256 / 400 | 59,67% | 0,2964 / 0,3068 | **94,63%** | **84,35** | 92,77% | 78,95 | 47,47% | 7:54 |
+
+- **So sánh và kết luận.** **Ủng hộ một phần.** Trên UVW, context dài làm cosine giảm và dev PPL ngay sau pruning tăng rõ, còn chênh lệch test PPL sau fine-tune chỉ **0,0314** giữa hai đầu dải. Trên ViBidLQA, cosine tăng nhẹ khi mở cửa sổ và tăng từ 200 lên 400 token đích vẫn giúp test F1 ở cả hai cửa sổ. Trên UIT-VSFC, mở 128 → 256 gần như không đổi cosine ở cả PhoBERT-large lẫn PhoBERT-base-v2; với PhoBERT-large **128/200** đạt macro-F1 test cao nhất (**83,30%**), còn với PhoBERT-base-v2 **128/400** dẫn đầu (**79,91%**).
 - **Lý do và giới hạn.** Trên UIT-VSFC, chỉ **một câu** calibration có thêm nội dung thật khi mở cửa sổ. Trên UVW, cửa sổ dài hơn bổ sung ngữ cảnh thật nhưng số token đích cố định, nên chưa đo được tác động của việc tăng số mẫu ở context dài.
 
 ### Limitation 3 · Cách chọn dữ liệu calibration
 
 #### GPT-2 trên UVW-2026
 
-Ba chiến lược chọn 200 token từ cùng 3.000 block train dài 512 token. Số token theo nhóm lần lượt là người, đơn vị phân loại và còn lại. PPL đo sau fine-tune ở seed 2024.
+Ba chiến lược chọn 200 token từ cùng 3.000 block train dài 512 token. Số token theo nhóm lần lượt là người, đơn vị phân loại và còn lại. PPL đo sau fine-tune ở seed 2024 (đã tái lập trùng khớp trong [phiên song song 2×T4 v2](https://www.kaggle.com/code/cymeu4l0t/p-pruning-limit3-parallel-2gpu)).
 
 | Lấy mẫu calibration | Số token theo nhóm | FLOPs giữ lại | Dev PPL | Test PPL | Người | Đơn vị phân loại | Còn lại |
 | :-- | --: | --: | --: | --: | --: | --: | --: |
@@ -226,12 +237,12 @@ Mỗi câu đóng góp một token đích. Các bảng theo số câu dùng seed
 
 ##### 100 câu
 
-Cột cuối là macro-F1 test ở mức 100 trừ mức 200, tính theo điểm phần trăm. Bảy cấu hình có đối chứng 200 dùng tập con giữ nguyên token đích.
+Cột cuối là macro-F1 test ở mức 100 trừ mức 200, tính theo điểm phần trăm. Tám cấu hình đều có đối chứng ở mức 200.
 
 | Lấy mẫu calibration | Số câu trung tính | FLOPs giữ lại | Test accuracy (%) | Test macro-F1 (%) | Test F1 trung tính (%) | Δ so với 200 |
 |---|---:|---:|---:|---:|---:|---:|
 | Ngẫu nhiên | 3 | 59,64% | 92,70 | 78,52 | 46,27 | −1,82 |
-| Phân tầng đều theo độ dài | 1 | 59,47% | **93,11** | **80,44** | **51,54** | — |
+| Phân tầng đều theo độ dài | 1 | 59,47% | **93,11** | **80,44** | **51,54** | +3,56 |
 | Phân tầng nhẹ theo độ dài | 1 | 59,72% | 92,96 | 79,79 | 49,81 | −0,28 |
 | Phân tầng đều theo chủ đề | 13 | 59,73% | 92,83 | 79,67 | 49,62 | +0,35 |
 | Phân tầng nhẹ theo chủ đề | 8 | 59,60% | 92,70 | 79,65 | 49,81 | +1,78 |
@@ -246,6 +257,7 @@ Cột cuối là macro-F1 test ở mức 100 trừ mức 200, tính theo điểm
 | Lấy mẫu calibration | Số câu | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) |
 |---|---:|---:|---:|---:|---:|
 | Ngẫu nhiên | 200 | 59,72% | 81,67 | 92,74 | 80,34 |
+| Phân tầng đều theo độ dài | 200 | 59,66% | 82,35 | 92,23 | 76,88 |
 | Phân tầng nhẹ theo độ dài | 200 | 59,70% | 84,41 | **92,96** | 80,08 |
 | Phân tầng đều theo chủ đề | 200 | 59,72% | 81,49 | 92,74 | 79,32 |
 | Phân tầng nhẹ theo chủ đề | 200 | 59,70% | 82,34 | 92,32 | 77,88 |
@@ -280,14 +292,35 @@ Trong phép so quota ở 200 token, lượt lặp quota 23 cho cùng điểm the
 
 | Lấy mẫu calibration | Số câu | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) |
 |---|---:|---:|---:|---:|---:|
-| Ngẫu nhiên | 400 | 59,72% | 82,32 | 92,45 | 79,33 |
+| Ngẫu nhiên | 400 | 59,72% | 82,32 | **92,45** | **79,33** |
+| Phân tầng đều theo độ dài | 400 | 59,42% | 81,82 | 91,72 | 76,85 |
 | Phân tầng nhẹ theo độ dài | 400 | 59,72% | 80,59 | 92,29 | 78,52 |
+| Phân tầng nhẹ theo nhãn | 400 | 59,76% | **83,61** | 92,14 | 77,26 |
 
-[Kết quả UIT-VSFC ở 400 câu](experiments/limitations/phobert_uit_vsfc/results/limit3/seed_2024/length/results.json)
+[Kết quả UIT-VSFC ở 400 câu](experiments/limitations/phobert_uit_vsfc/results/limit3/seed_2024/length/results.json) · [Bổ sung độ dài đều 200/400](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uit-vsfc-limit3-fill-3) · [Bổ sung nhãn nhẹ 400](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uit-vsfc-limit3-sent-light-400)
 
-- **So sánh và kết luận.** **Ủng hộ độ nhạy với bộ mẫu.** Phân tầng nhẹ giảm nhẹ test PPL trên UVW và tăng test F1 **19,54 điểm** trên ViBidLQA ở 200 token. Trên UIT-VSFC, ngẫu nhiên dẫn trung bình qua ba seed ở mức 200 so với phân tầng nhẹ theo nhãn, còn phân tầng đều theo độ dài dẫn đầu ở mức 100.
-- **Khác biệt.** Trên UIT-VSFC, tăng quota trung tính từ 23 lên 32 giúp macro-F1 test tăng **2,31 điểm**, cao hơn ngẫu nhiên **0,07 điểm** ở cùng seed. Khi giảm từ 200 xuống 100 token, macro-F1 test tăng ở **3/7** cặp có đối chứng.
-- **Giả thuyết.** Phân tầng theo số cửa sổ trên ViBidLQA có thể giúp bộ calibration bao phủ các đoạn văn dài. Trên UIT-VSFC, quota theo chủ đề hoặc nhãn thay đổi tập activation dùng để tạo mask. Tác động phụ thuộc cả nhóm được lấy thêm và những câu bị thay thế.
+#### PhoBERT-base-v2 trên UIT-VSFC (mirror công khai)
+
+Đối chứng bổ sung dùng `minhtt/phobert-base-v2` (rev `108d4528`), cùng thiết lập seed 2024, mục tiêu giữ 60% FLOPs và $\lambda = 5$. [Phiên song song 2×T4 v2](https://www.kaggle.com/code/cymeu4l0t/p-pruning-limit3-parallel-2gpu)
+
+| Nhóm | Lấy mẫu calibration | FLOPs giữ lại | Dev macro-F1 (%) | Test accuracy (%) | Test macro-F1 (%) | Test F1 trung tính (%) |
+|---|---|---:|---:|---:|---:|---:|
+| Dense | Không cắt tỉa | 100,00% | 86,85 | 93,97 | 82,85 | 57,25 |
+| Độ dài | Ngẫu nhiên, 200 câu | 59,73% | 83,37 | 92,04 | 76,84 | 42,40 |
+| Độ dài | Ngẫu nhiên, 400 câu | 59,76% | 83,88 | 92,92 | 80,31 | 51,54 |
+| Độ dài | Phân tầng đều, 200 câu | 59,38% | 82,78 | 91,79 | 76,95 | 43,02 |
+| Độ dài | Phân tầng đều, 400 câu | 59,75% | 82,33 | 91,98 | 76,92 | 42,64 |
+| Độ dài | Phân tầng nhẹ, 200 câu | 59,69% | **85,45** | 92,83 | **80,57** | **52,36** |
+| Độ dài | Phân tầng nhẹ, 400 câu | 59,68% | 80,89 | 92,04 | 78,12 | 46,27 |
+| Chủ đề | Phân tầng đều, 200 câu | 59,65% | 83,49 | 92,32 | 77,59 | 44,02 |
+| Chủ đề | Phân tầng nhẹ, 200 câu | 59,18% | 84,62 | 92,26 | 77,78 | 44,88 |
+| Nhãn | Phân tầng đều, 200 câu | 59,67% | 84,54 | 92,64 | 79,78 | 50,38 |
+| Nhãn | Phân tầng nhẹ, 200 câu | 59,62% | 82,93 | 92,36 | 77,95 | 45,14 |
+| Nhãn | Phân tầng nhẹ, 400 câu | 59,64% | 83,39 | **93,15** | 80,52 | 51,74 |
+
+- **So sánh và kết luận.** **Ủng hộ độ nhạy với bộ mẫu.** Phân tầng nhẹ giảm nhẹ test PPL trên UVW và tăng test F1 **19,54 điểm** trên ViBidLQA ở 200 token. Trên UIT-VSFC (PhoBERT-base), ngẫu nhiên dẫn trung bình qua ba seed ở mức 200 so với phân tầng nhẹ theo nhãn, còn phân tầng đều theo độ dài dẫn đầu ở mức 100 nhưng giảm xuống 76,88% (200) và 76,85% (400). Trên PhoBERT-base-v2, phân tầng nhẹ theo độ dài (200 câu, **80,57%**) và phân tầng nhẹ theo nhãn (400 câu, **80,52%**) dẫn đầu về macro-F1 test.
+- **Khác biệt.** Trên UIT-VSFC (PhoBERT-base), tăng quota trung tính từ 23 lên 32 giúp macro-F1 test tăng **2,31 điểm**, cao hơn ngẫu nhiên **0,07 điểm** ở cùng seed. Khi giảm từ 200 xuống 100 token, macro-F1 test tăng ở **4/8** cặp có đối chứng; ngược lại tăng từ 200 lên 400 làm giảm điểm ở cả **4/4** chiến lược đã đo trên PhoBERT-base, trong khi trên PhoBERT-base-v2 mức 400 cải thiện ở ngẫu nhiên và phân tầng nhẹ theo nhãn.
+- **Giả thuyết.** Phân tầng theo số cửa sổ trên ViBidLQA có thể giúp bộ calibration bao phủ các đoạn văn dài. Trên UIT-VSFC, quota theo chủ đề hoặc nhãn thay đổi tập activation dùng để tạo mask. Tác động phụ thuộc cả nhóm được lấy thêm, những câu bị thay thế và cả checkpoint nền.
 
 ### Ablation bổ sung · Phân bổ FLOPs trên GPT-2 và UVW-2026
 
