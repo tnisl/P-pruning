@@ -61,7 +61,7 @@ def metrics(logits, labels):
                                       average='macro', zero_division=0)}
 
 
-def train(checkpoint, mask, data, test_groups, group_names, output):
+def train(checkpoint, mask, data, test_groups, group_names, output, *, report_sentiment):
     set_seed(SEED)
     model = fresh(checkpoint)
     if mask is not None:
@@ -80,11 +80,11 @@ def train(checkpoint, mask, data, test_groups, group_names, output):
     dev = trainer.evaluate()
     test = trainer.predict(data['test'])
     scores = metrics(test.predictions, test.label_ids)
-    if group_names == LABELS:
+    if report_sentiment:
         class_f1 = f1_score(test.label_ids, test.predictions.argmax(axis=-1),
                             labels=list(range(len(LABELS))), average=None, zero_division=0)
         scores['f1_by_sentiment'] = {name: 100 * score for name, score in zip(LABELS, class_f1, strict=True)}
-    else:
+    if test_groups is not None:
         for group in group_names:
             keep = test_groups == group
             if keep.any():
@@ -92,7 +92,8 @@ def train(checkpoint, mask, data, test_groups, group_names, output):
     return {'dev': dev, 'test': scores, 'train_runtime_seconds': train_runtime}
 
 
-def worker(size, output, phase, audit_only, strategy_filter, sampling_group, calibration_seed, neutral_32):
+def worker(size, output, phase, audit_only, strategy_filter, sampling_group, calibration_seed, neutral_32,
+           calibration_count):
     output.mkdir(parents=True, exist_ok=True)
     model_name, model_revision = MODELS[size]
     raw = load_inputs(*TOKENIZER)
@@ -106,6 +107,8 @@ def worker(size, output, phase, audit_only, strategy_filter, sampling_group, cal
     elif sampling_group == 'sentiment':
         group_names, counts, row_groups = LABELS, (200,), raw['train']['sentiment']
         strategies = (strategy_filter or 'light',)
+    if calibration_count is not None:
+        counts = (calibration_count,)
     group_pool = Counter(group_names[row_groups[i]] for i, _ in pool) if row_groups is not None else None
     variants = {strategy: sampling(pool, strategy, calibration_seed, bounds, names=group_names,
                                    row_groups=row_groups, counts=counts, neutral_32=neutral_32)
@@ -125,12 +128,19 @@ def worker(size, output, phase, audit_only, strategy_filter, sampling_group, cal
                 'topic_pool': group_pool if sampling_group == 'topic' else None,
                 'sampling_quotas': {k: v[2] for k, v in variants.items()},
                 'finetune': {'epochs': 3, 'learning_rate': 2e-5, 'effective_batch': 32, 'input_tokens': 256}}
-    if sampling_group == 'sentiment':
-        manifest['sentiment_pool'] = group_pool
+    if sampling_group == 'sentiment' or calibration_count is not None:
         manifest['calibration_seed'] = calibration_seed
         manifest['finetune_seed'] = SEED
-        if neutral_32:
+    if sampling_group == 'sentiment':
+        manifest['sentiment_pool'] = group_pool
+        if neutral_32 and calibration_count is None:
             manifest['neutral_replacements'] = {'negative_to_neutral': 4, 'positive_to_neutral': 5}
+    if calibration_count is not None:
+        labels = raw['train']['sentiment']
+        manifest['sentiment_quotas'] = {
+            strategy: Counter(LABELS[labels[a['train_row']]] for a in sample_anchors)
+            for strategy, (_, sample_anchors, _) in variants.items()
+        }
     save(output / 'input_manifest.json', manifest)
     save(output / 'calibration_anchors.json', {'paired': anchors, **{k: v[1] for k, v in variants.items()}})
     print(json.dumps(manifest), flush=True)
@@ -161,7 +171,7 @@ def worker(size, output, phase, audit_only, strategy_filter, sampling_group, cal
                 key = f'{strategy}_{count}'
                 masks[key], results[key] = make_recipe(model.model_config, *activations, count)
             del activations
-        if strategy_filter is None and sampling_group == 'length':
+        if strategy_filter is None and sampling_group == 'length' and calibration_count is None:
             masks['dense'], results['dense'] = None, {'actual_flops': 1.0}
     del model
     gc.collect()
@@ -183,7 +193,8 @@ def worker(size, output, phase, audit_only, strategy_filter, sampling_group, cal
     save(output / 'results.json', results)
     for key, mask in masks.items():
         print(f'{size}: fine-tuning {key}', flush=True)
-        results[key].update(train(checkpoint, mask, data, groups, group_names, output / 'checkpoints' / key))
+        results[key].update(train(checkpoint, mask, data, groups, group_names, output / 'checkpoints' / key,
+                                  report_sentiment=sampling_group == 'sentiment' or calibration_count is not None))
         save(output / 'results.json', results)
         # The notebook archives metrics and calibration masks, not fine-tuned checkpoints.
         shutil.rmtree(output / 'checkpoints' / key)
@@ -224,17 +235,21 @@ if __name__ == '__main__':
     parser.add_argument('--strategy', choices=STRATEGIES, help='Run one Limit 3 strategy for PhoBERT-base')
     grouping = parser.add_mutually_exclusive_group()
     grouping.add_argument('--topic-sampling', dest='sampling_group', action='store_const', const='topic',
-                          help='Run balanced and light topic sampling at 200')
+                          help='Run balanced and light topic sampling (default budget: 200)')
     grouping.add_argument('--sentiment-sampling', dest='sampling_group', action='store_const', const='sentiment',
-                          help='Run sentiment sampling at 200 (default strategy: light)')
+                          help='Run sentiment sampling (default budget: 200, default strategy: light)')
     parser.set_defaults(sampling_group='length')
     parser.add_argument('--calibration-seed', type=int, help='Sampling seed for --sentiment-sampling')
+    parser.add_argument('--calibration-count', type=int, choices=(100,),
+                        help='Run only the 100-token calibration budget on PhoBERT-base')
     parser.add_argument('--neutral-32', action='store_true',
-                        help='Replace nine light-sampling sentences with neutral sentences at seed 2024')
+                        help='Use 32 of 200 (or 16 of 100) neutral sentences at seed 2024')
     parser.add_argument('--audit-only', action='store_true')
     args = parser.parse_args()
     if args.strategy and (args.model != 'base' or args.phase != 'train'):
         parser.error('--strategy requires --model base and the train phase')
+    if args.calibration_count is not None and (args.model != 'base' or args.phase != 'train'):
+        parser.error('--calibration-count requires --model base and the train phase')
     if args.sampling_group != 'length' and (args.model != 'base' or args.phase != 'train'):
         parser.error(f'--{args.sampling_group}-sampling requires --model base and the train phase')
     if args.sampling_group == 'topic' and args.strategy:
@@ -247,7 +262,7 @@ if __name__ == '__main__':
         parser.error('--neutral-32 requires light sentiment sampling with calibration seed 2024')
     if args.model:
         worker(args.model, args.output / args.model, args.phase, args.audit_only, args.strategy,
-               args.sampling_group, calibration_seed, args.neutral_32)
+               args.sampling_group, calibration_seed, args.neutral_32, args.calibration_count)
     elif args.audit_only:
         parser.error('--audit-only requires --model')
     else:

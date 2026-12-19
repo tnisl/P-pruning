@@ -80,6 +80,7 @@ def calibration(raw_train, seed):
 def sampling(pool, strategy, seed, bounds, *, names=GROUPS, row_groups=None, counts=COUNTS, neutral_32=False):
     rng = random.Random(seed)
     groups = defaultdict(list)
+    half_budget = counts == (100,)
 
     def group(row_id, pieces):
         if row_groups is None:
@@ -91,7 +92,7 @@ def sampling(pool, strategy, seed, bounds, *, names=GROUPS, row_groups=None, cou
     if not all(groups[name] for name in names):
         raise ValueError('Expected all calibration groups to be nonempty')
     if strategy == 'random':
-        chosen = rng.sample(pool, max(counts))
+        chosen = rng.sample(pool, 200)[:100] if half_budget else rng.sample(pool, max(counts))
     else:
         uniform = {'balanced': 1, 'light': .25}[strategy]
         weights = {name: (1 - uniform) * len(groups[name]) / len(pool) + uniform / len(names)
@@ -99,7 +100,7 @@ def sampling(pool, strategy, seed, bounds, *, names=GROUPS, row_groups=None, cou
         for bucket in groups.values():
             rng.shuffle(bucket)
         chosen, used = [], Counter()
-        for count in counts:
+        for count in (200,) if half_budget and neutral_32 else counts:
             while len(chosen) < count:
                 name = max((name for name in names if used[name] < len(groups[name])),
                            key=lambda name: count * weights[name] - used[name])
@@ -113,6 +114,15 @@ def sampling(pool, strategy, seed, bounds, *, names=GROUPS, row_groups=None, cou
             replacements = iter(added)
             chosen = [next(replacements) if row_id in removed_rows else (row_id, pieces)
                       for row_id, pieces in chosen]
+            if half_budget:
+                quota = {'negative': 41, 'neutral': 16, 'positive': 43}
+                subset = []
+                for row_id, pieces in chosen:
+                    name = group(row_id, pieces)
+                    if quota[name] > 0:
+                        subset.append((row_id, pieces))
+                        quota[name] -= 1
+                chosen = subset
     examples, anchors = [], []
     for row_id, pieces in chosen:
         position = random.Random(f'{seed}:{row_id}').randrange(len(pieces))
