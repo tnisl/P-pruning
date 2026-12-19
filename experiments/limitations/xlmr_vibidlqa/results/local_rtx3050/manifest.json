@@ -1,0 +1,43 @@
+{
+  "model": "FacebookAI/xlm-roberta-large",
+  "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "dtype": "torch.float16",
+  "batch_size": 2,
+  "dataset": "preview/ViBidLQA",
+  "dataset_revision": "ba83c67f12796959bd50750b56dd362723573668",
+  "train_csv_sha256": "4a1c382d712dc4a7ca7c410efbbd248389f192954dce7fc64b2e523e5ee34190",
+  "distinct_train_contexts": 848,
+  "context_windows": [
+    128,
+    256,
+    512
+  ],
+  "calibration_counts": [
+    200,
+    400
+  ],
+  "seed": 2024,
+  "target_flops": 0.6,
+  "lambda": 5,
+  "length_audit": {
+    "200": {
+      "context_gt_128": 200,
+      "context_gt_256": 114,
+      "total_seq_gt_128": 200,
+      "total_seq_gt_256": 133,
+      "min_context_tokens": 130,
+      "median_context_tokens": 276.5,
+      "max_context_tokens": 2562
+    },
+    "400": {
+      "context_gt_128": 342,
+      "context_gt_256": 114,
+      "total_seq_gt_128": 360,
+      "total_seq_gt_256": 154,
+      "min_context_tokens": 48,
+      "median_context_tokens": 178.5,
+      "max_context_tokens": 2562
+    }
+  },
+  "mode": "local_calibration_only_no_finetune"
+}

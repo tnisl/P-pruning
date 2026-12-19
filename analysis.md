@@ -157,6 +157,21 @@ Hai cửa sổ dùng chung token đích. Bộ 200 là tập con của bộ 400. 
 
 [Kết quả ViBidLQA](experiments/limitations/phobert_vibidlqa/RESULTS.md)
 
+#### XLM-RoBERTa-large trên ViBidLQA (đo calibration, không fine-tune)
+
+Để mở rộng kiểm chứng lên mốc **512 token** trên kiến trúc encoder tiếng Việt, chạy đo calibration (không fine-tune) với `FacebookAI/xlm-roberta-large` trên cùng revision ViBidLQA, seed 2024, mục tiêu giữ 60% FLOPs và $\lambda = 5$ (FP16 forward trên RTX 3050, ép FP32 khi tính cosine/phân cụm). Trong 200 mẫu đầu có **200/200** mẫu vượt 128 token và **133/200** mẫu vượt 256 token (400 mẫu: 360/400 > 128 và 154/400 > 256).
+
+| Context calibration (token) | Token đích | FLOPs giữ lại | Cosine attention / FFN | Jaccard so với 512 (head / neuron) | Jaccard so với 256 (head / neuron) |
+|---:|---:|---:|---:|---:|---:|
+| 128 | 200 | 59,79% | 0,3603 / **0,3013** | 0,8994 / 0,7546 | 0,9259 / 0,7699 |
+| 256 | 200 | 59,85% | 0,3616 / 0,2945 | 0,9469 / 0,8474 | 1,0000 / 1,0000 |
+| 512 | 200 | 59,79% | 0,3623 / **0,2940** | 1,0000 / 1,0000 | 0,9469 / 0,8474 |
+| 128 | 400 | 59,90% | 0,3468 / **0,2949** | 0,9319 / 0,8083 | 0,9319 / 0,8174 |
+| 256 | 400 | 59,80% | 0,3461 / 0,2895 | 0,9810 / 0,8973 | 1,0000 / 1,0000 |
+| 512 | 400 | 59,89% | 0,3465 / **0,2891** | 1,0000 / 1,0000 | 0,9810 / 0,8973 |
+
+[Mã nguồn và JSON XLM-RoBERTa-large trên ViBidLQA](experiments/limitations/xlmr_vibidlqa/README.md)
+
 #### PhoBERT-large trên UIT-VSFC
 
 Hai cửa sổ dùng chung token đích. Đánh giá và fine-tune đều dùng đầu vào 256 token. Cosine là trung bình các median theo 24 tầng từ JSON gốc.
@@ -181,7 +196,7 @@ Hai cửa sổ dùng chung token đích. Đánh giá và fine-tune đều dùng 
 | 256 / 200 | 59,70% | 0,3234 / 0,3223 | 93,81% | 81,37 | 92,61% | 78,54 | 46,39% | 7:44 |
 | 256 / 400 | 59,67% | 0,2964 / 0,3068 | **94,63%** | **84,35** | 92,77% | 78,95 | 47,47% | 7:54 |
 
-- **So sánh và kết luận.** **Ủng hộ một phần.** Trên UVW, context dài làm cosine giảm và dev PPL ngay sau pruning tăng rõ, còn chênh lệch test PPL sau fine-tune chỉ **0,0314** giữa hai đầu dải. Trên ViBidLQA, cosine tăng nhẹ khi mở cửa sổ và tăng từ 200 lên 400 token đích vẫn giúp test F1 ở cả hai cửa sổ. Trên UIT-VSFC, mở 128 → 256 gần như không đổi cosine ở cả PhoBERT-large lẫn PhoBERT-base-v2; với PhoBERT-large **128/200** đạt macro-F1 test cao nhất (**83,30%**), còn với PhoBERT-base-v2 **128/400** dẫn đầu (**79,91%**).
+- **So sánh và kết luận.** **Ủng hộ một phần.** Trên UVW, context dài làm cosine giảm và dev PPL ngay sau pruning tăng rõ, còn chênh lệch test PPL sau fine-tune chỉ **0,0314** giữa hai đầu dải. Trên ViBidLQA với PhoBERT-large, mở 128 → 256 làm tăng nhẹ cosine và cải thiện test F1 ở cả 200 lẫn 400 token đích; đo bổ sung tới **512 token** trên XLM-RoBERTa-large cho thấy cosine FFN giảm nhẹ nhất quán (`0,3013 → 0,2940` ở 200; `0,2949 → 0,2891` ở 400), còn cosine attention head đi ngang và mask giữa 256–512 ổn định cao (Jaccard head `0,947–0,981`, neuron `0,847–0,897`). Trên UIT-VSFC, mở 128 → 256 gần như không đổi cosine ở cả PhoBERT-large lẫn PhoBERT-base-v2; với PhoBERT-large **128/200** đạt macro-F1 test cao nhất (**83,30%**), còn với PhoBERT-base-v2 **128/400** dẫn đầu (**79,91%**).
 - **Lý do và giới hạn.** Trên UIT-VSFC, chỉ **một câu** calibration có thêm nội dung thật khi mở cửa sổ. Trên UVW, cửa sổ dài hơn bổ sung ngữ cảnh thật nhưng số token đích cố định, nên chưa đo được tác động của việc tăng số mẫu ở context dài.
 
 ### Limitation 3 · Cách chọn dữ liệu calibration
