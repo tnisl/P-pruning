@@ -81,8 +81,17 @@ Bảng tái thực nghiệm dùng mục tiêu giữ 60% FLOPs cho các cấu hì
 | Thực nghiệm | So sánh với bài báo | Khác biệt và giả thuyết |
 |---|---|---|
 | **VlogQA · Figure 2** | Dual-CP giữ chất lượng tốt hơn hai đối chứng khi cắt mạnh. | Ở mức cắt vừa, Mask-Tuning giữ F1 cao hơn. Một khả năng là tín hiệu từ checkpoint đã fine-tune giúp giữ quyết định chọn span khi vẫn còn đủ FLOPs. |
-| **UIT-VSFC · Table 2** | +CS nhỉnh hơn Random về macro-F1 test. | +MC thấp hơn Random, còn accuracy có thứ hạng khác macro-F1. Nhãn hiếm có thể ảnh hưởng đến macro-F1, nhưng bảng gộp chưa xác định được lớp tạo ra chênh lệch. |
+| **UIT-VSFC · Table 2** | Qua 3 seed (`2024–2026`), +CS dẫn đầu cả accuracy lẫn macro-F1 test và có phương sai thấp nhất. | +MC thấp hơn Random chủ yếu do tụt nhất quán ở lớp thiểu số `neutral` (`44,47 ± 2,12` vs `48,91 ± 5,36`), còn `negative`/`positive` gần ngang nhau; thêm `+CS` kéo `neutral` tăng +9,36 điểm (`53,83 ± 2,41`). |
 | **UIT-VSFC · Figure 4** | Fine-tune nhanh hơn khi giữ ít FLOPs, cùng hướng với MNLI ở mức cắt sâu. | Ở 90% và 80%, bản cắt chậm hơn dense. Khi giảm ít phép tính, chi phí cố định và biến động thời gian GPU có thể lấn át phần tiết kiệm. |
+
+**Chẩn đoán Table 2 UIT-VSFC qua 3 seed (`2024, 2025, 2026`, giữ 60% FLOPs, `minhtt/phobert-base-v2@108d4528`).** Lượt seed `2024` trùng khớp 100% với bảng gốc. [JSON tổng hợp 3 seed](experiments/table2/uit-vsfc/results/3seeds_diag/summary.json) · [Phiên Kaggle 2×T4](https://www.kaggle.com/code/cymeu4l0t/p-pruning-table2-vsfc-3seeds-diag)
+
+| Cấu hình | Test Acc (%) | Test Macro-F1 (%) | Test Neg F1 | Test Neu F1 | Test Pos F1 |
+|---|---:|---:|---:|---:|---:|
+| Dense (`2024`) | 94,09 | 83,96 | 95,62 | 60,56 | 95,71 |
+| Random (`n=3`) | 92,54 ± 1,45 | 79,26 ± 2,59 | 94,40 ± 1,32 | 48,91 ± 5,36 | 94,49 ± 1,12 |
+| +MC (`n=3`) | 92,22 ± 0,55 | 77,61 ± 1,05 | 94,05 ± 0,67 | **44,47 ± 2,12** | 94,31 ± 0,36 |
+| **+CS (`n=3`)** | **93,37 ± 0,11** | **81,35 ± 0,82** | **95,05 ± 0,14** | **53,83 ± 2,41** | **95,16 ± 0,09** |
 
 Hình chỉ gồm các phép quét theo FLOPs. Điểm ablation Table 2 nằm trong bảng nguồn. [Kết quả VlogQA](experiments/figure2/vlogqa/RESULTS.md) · [Kết quả UIT-VSFC](experiments/RESULTS.md#uit-vsfc-sentiment--table-2-phobert-base-v2)
 
@@ -157,20 +166,20 @@ Hai cửa sổ dùng chung token đích. Bộ 200 là tập con của bộ 400. 
 
 [Kết quả ViBidLQA](experiments/limitations/phobert_vibidlqa/RESULTS.md)
 
-#### XLM-RoBERTa-large trên ViBidLQA (đo calibration, không fine-tune)
+#### XLM-RoBERTa-large trên ViBidLQA (mở rộng lên 512 token)
 
-Để mở rộng kiểm chứng lên mốc **512 token** trên kiến trúc encoder tiếng Việt, chạy đo calibration (không fine-tune) với `FacebookAI/xlm-roberta-large` trên cùng revision ViBidLQA, seed 2024, mục tiêu giữ 60% FLOPs và $\lambda = 5$ (FP16 forward trên RTX 3050, ép FP32 khi tính cosine/phân cụm). Trong 200 mẫu đầu có **200/200** mẫu vượt 128 token và **133/200** mẫu vượt 256 token (400 mẫu: 360/400 > 128 và 154/400 > 256).
+Để mở rộng kiểm chứng lên mốc **512 token** trên kiến trúc encoder tiếng Việt, chạy đo calibration (RTX 3050) và fine-tune đầy đủ trên [phiên Kaggle 2×T4](https://www.kaggle.com/code/cymeu4l0t/p-pruning-xlmr-large-vibidlqa-limit2-ft) với `FacebookAI/xlm-roberta-large` trên cùng revision ViBidLQA, seed 2024, mục tiêu giữ 60% FLOPs và $\lambda = 5$ (fine-tune & đánh giá ở cửa sổ **512 token**, 3 epoch, lr `2e-5`, batch hiệu dụng 32). Trong 200 mẫu đầu có **200/200** mẫu vượt 128 token và **133/200** mẫu vượt 256 token (400 mẫu: 360/400 > 128 và 154/400 > 256).
 
-| Context calibration (token) | Token đích | FLOPs giữ lại | Cosine attention / FFN | Jaccard so với 512 (head / neuron) | Jaccard so với 256 (head / neuron) |
-|---:|---:|---:|---:|---:|---:|
-| 128 | 200 | 59,79% | 0,3603 / **0,3013** | 0,8994 / 0,7546 | 0,9259 / 0,7699 |
-| 256 | 200 | 59,85% | 0,3616 / 0,2945 | 0,9469 / 0,8474 | 1,0000 / 1,0000 |
-| 512 | 200 | 59,79% | 0,3623 / **0,2940** | 1,0000 / 1,0000 | 0,9469 / 0,8474 |
-| 128 | 400 | 59,90% | 0,3468 / **0,2949** | 0,9319 / 0,8083 | 0,9319 / 0,8174 |
-| 256 | 400 | 59,80% | 0,3461 / 0,2895 | 0,9810 / 0,8973 | 1,0000 / 1,0000 |
-| 512 | 400 | 59,89% | 0,3465 / **0,2891** | 1,0000 / 1,0000 | 0,9810 / 0,8973 |
+| Context calibration (token) | Token đích | FLOPs giữ lại | Cosine attention / FFN | Jaccard so với 512 (h / n) | Dev EM / F1 | Test EM / F1 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 128 | 200 | 59,91% | 0,3603 / **0,3013** | 0,8994 / 0,7537 | **48,47 / 78,73** | 35,40 / **68,90** |
+| 256 | 200 | 59,75% | 0,3616 / 0,2945 | 0,9377 / 0,8468 | 47,57 / 77,82 | 35,00 / 68,35 |
+| 512 | 200 | 59,78% | 0,3623 / **0,2940** | 1,0000 / 1,0000 | 44,68 / 76,79 | **35,50** / 68,05 |
+| 128 | 400 | 59,71% | 0,3468 / **0,2949** | 0,9317 / 0,8093 | 44,50 / 75,39 | 34,10 / 66,12 |
+| 256 | 400 | 59,81% | 0,3461 / 0,2895 | 0,9810 / 0,8976 | 45,05 / 76,76 | 33,30 / 66,61 |
+| 512 | 400 | 59,91% | 0,3465 / **0,2891** | 1,0000 / 1,0000 | 45,59 / 76,16 | 31,70 / 66,63 |
 
-[Mã nguồn và JSON XLM-RoBERTa-large trên ViBidLQA](experiments/limitations/xlmr_vibidlqa/README.md)
+[Mã nguồn và JSON XLM-RoBERTa-large trên ViBidLQA](experiments/limitations/xlmr_vibidlqa/README.md) · [JSON fine-tune 2×T4](experiments/limitations/xlmr_vibidlqa/results/kaggle_2t4_ft/combined_results.json)
 
 #### PhoBERT-large trên UIT-VSFC
 
@@ -196,7 +205,7 @@ Hai cửa sổ dùng chung token đích. Đánh giá và fine-tune đều dùng 
 | 256 / 200 | 59,70% | 0,3234 / 0,3223 | 93,81% | 81,37 | 92,61% | 78,54 | 46,39% | 7:44 |
 | 256 / 400 | 59,67% | 0,2964 / 0,3068 | **94,63%** | **84,35** | 92,77% | 78,95 | 47,47% | 7:54 |
 
-- **So sánh và kết luận.** **Ủng hộ một phần.** Trên UVW, context dài làm cosine giảm và dev PPL ngay sau pruning tăng rõ, còn chênh lệch test PPL sau fine-tune chỉ **0,0314** giữa hai đầu dải. Trên ViBidLQA với PhoBERT-large, mở 128 → 256 làm tăng nhẹ cosine và cải thiện test F1 ở cả 200 lẫn 400 token đích; đo bổ sung tới **512 token** trên XLM-RoBERTa-large cho thấy cosine FFN giảm nhẹ nhất quán (`0,3013 → 0,2940` ở 200; `0,2949 → 0,2891` ở 400), còn cosine attention head đi ngang và mask giữa 256–512 ổn định cao (Jaccard head `0,947–0,981`, neuron `0,847–0,897`). Trên UIT-VSFC, mở 128 → 256 gần như không đổi cosine ở cả PhoBERT-large lẫn PhoBERT-base-v2; với PhoBERT-large **128/200** đạt macro-F1 test cao nhất (**83,30%**), còn với PhoBERT-base-v2 **128/400** dẫn đầu (**79,91%**).
+- **So sánh và kết luận.** **Ủng hộ một phần.** Trên UVW, context dài làm cosine giảm và dev PPL ngay sau pruning tăng rõ, còn chênh lệch test PPL sau fine-tune chỉ **0,0314** giữa hai đầu dải. Trên ViBidLQA với PhoBERT-large, mở 128 → 256 làm tăng nhẹ cosine và cải thiện test F1 ở cả 200 lẫn 400 token đích; mở rộng tới **512 token** trên XLM-RoBERTa-large cho thấy cosine FFN giảm nhẹ nhất quán (`0,3013 → 0,2940` ở 200; `0,2949 → 0,2891` ở 400) và ở 200 token test F1 cũng giảm nhẹ (`68,90 → 68,35 → 68,05`), trong khi ở 400 token điểm 256–512 gần như đi ngang (`66,61` vs `66,63`, khớp với độ trùng mask Jaccard `0,981/0,898`). Trên UIT-VSFC, mở 128 → 256 gần như không đổi cosine ở cả PhoBERT-large lẫn PhoBERT-base-v2; với PhoBERT-large **128/200** đạt macro-F1 test cao nhất (**83,30%**), còn với PhoBERT-base-v2 **128/400** dẫn đầu (**79,91%**).
 - **Lý do và giới hạn.** Trên UIT-VSFC, chỉ **một câu** calibration có thêm nội dung thật khi mở cửa sổ. Trên UVW, cửa sổ dài hơn bổ sung ngữ cảnh thật nhưng số token đích cố định, nên chưa đo được tác động của việc tăng số mẫu ở context dài.
 
 ### Limitation 3 · Cách chọn dữ liệu calibration
