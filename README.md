@@ -110,7 +110,7 @@ Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số t�
 | UVW-2026 | [Figure 3 với GPT-2, test perplexity theo mức FLOPs](experiments/figure3/uvw/RESULTS.md#figure-3) |
 | VlogQA | [EM/F1 của dense, Dual-CP, KCM và Mask-Tuning](experiments/RESULTS.md#kết-quả-thực-nghiệm-dataset-vlogqa) |
 | ViBidLQA-EQA | [Table 2 với PhoBERT-base-v2](experiments/RESULTS.md#4-kết-quả-thực-nghiệm-dataset-vibidlqa-eqa--table-2) |
-| UIT-VSFC | [Table 2](experiments/RESULTS.md#uit-vsfc-sentiment--table-2-phobert-base-v2) và [Figure 4](experiments/RESULTS.md#uit-vsfc-sentiment---figure-4-phobert-base-v2-t4) với PhoBERT-base-v2 |
+| UIT-VSFC | [Table 2](experiments/RESULTS.md#uit-vsfc-sentiment--table-2-phobert-base-v2) ([chẩn đoán 3 seed](experiments/table2/uit-vsfc/README.md#chẩn-đoán-lặp-3-seed-2024-2025-2026-kèm-f1-từng-lớp)) và [Figure 4](experiments/RESULTS.md#uit-vsfc-sentiment---figure-4-phobert-base-v2-t4) với PhoBERT-base-v2 |
 
 ## Thực nghiệm limitations
 
@@ -178,7 +178,7 @@ Các cửa sổ calibration 128 và 256 token dùng cùng vị trí token đích
 | 256 | 200 | 59,830% | 0,4055 / 0,1901 | 42,16 / 74,56 | **31,20** / 62,65 |
 | 256 | 400 | 59,824% | 0,3840 / 0,1781 | **43,42 / 75,90** | 30,40 / **64,01** |
 
-Trên ViBidLQA, tăng đầu vào từ 128 lên 256 token làm cosine và Test F1 tăng ở cả hai mức số mẫu. Tăng số token đích từ 200 lên 400 cải thiện Test F1 **0,08 điểm** ở đầu vào 128 token và **1,36 điểm** ở đầu vào 256 token. Các số liệu này mô tả phạm vi 128–256 token với một seed.
+Trên ViBidLQA, tăng đầu vào từ 128 lên 256 token làm cosine và Test F1 tăng ở cả hai mức số mẫu. Tăng số token đích từ 200 lên 400 cải thiện Test F1 **0,08 điểm** ở đầu vào 128 token và **1,36 điểm** ở đầu vào 256 token. Các số liệu này mô tả phạm vi 128–256 token với một seed. Mở rộng lên mốc **512 token** với `FacebookAI/xlm-roberta-large` (200 token đích) cho thấy cosine FFN giảm nhẹ (`0,3013 → 0,2940`) và Test F1 giảm nhẹ (`68,90 → 68,35 → 68,05`). [Hướng dẫn & kết quả XLM-RoBERTa-large](experiments/limitations/xlmr_vibidlqa/README.md)
 
 #### PhoBERT-large trên UIT-VSFC
 

@@ -114,14 +114,14 @@ python experiments/shared/uit_vsfc/prepare.py --experiment figure4 --username YO
 kaggle kernels push -p experiments/figure4/uit-vsfc/jobs/uit-vsfc-figure4 --accelerator NvidiaTeslaT4
 ```
 
-Các số liệu được in trong log phiên. [Hướng dẫn Table 2](table2/uit-vsfc/README.md) · [Hướng dẫn Figure 4](figure4/uit-vsfc/README.md) · [Bảng kết quả UIT-VSFC](RESULTS.md#uit-vsfc-sentiment--table-2-phobert-base-v2)
+Các số liệu được in trong log phiên. Để chạy chẩn đoán Table 2 lặp 3 seed (`2024–2026`) kèm F1 từng lớp trên mirror công khai `minhtt/phobert-base-v2`, dùng `experiments/table2/uit-vsfc/run_3seeds.py`. [Hướng dẫn Table 2 & 3-seed](table2/uit-vsfc/README.md) · [Hướng dẫn Figure 4](figure4/uit-vsfc/README.md) · [Bảng kết quả UIT-VSFC](RESULTS.md#uit-vsfc-sentiment--table-2-phobert-base-v2)
 
 ## Limitations và ablation λ
 
 | Phép đo | Hướng dẫn chạy | Kết quả |
 |---|---|---|
 | Chi phí tạo mask khi tăng kích thước PhoBERT trên ViBidLQA | [Limit 1, profile từng bước](limitations/phobert_vibidlqa_profile/README.md) | [JSON theo lượt](limitations/phobert_vibidlqa_profile/results/) |
-| Độ dài context và số token calibration trên ViBidLQA | [Limit 2, PhoBERT-large](limitations/phobert_vibidlqa/README.md) | [Dev/test EM/F1, cosine và Jaccard](limitations/phobert_vibidlqa/RESULTS.md) |
+| Độ dài context và số token calibration trên ViBidLQA | [Limit 2, PhoBERT-large](limitations/phobert_vibidlqa/README.md) · [Limit 2, XLM-RoBERTa-large (512 token)](limitations/xlmr_vibidlqa/README.md) | [Dev/test EM/F1, cosine và Jaccard](limitations/phobert_vibidlqa/RESULTS.md) · [XLM-R-large JSON](limitations/xlmr_vibidlqa/results/kaggle_2t4_ft/combined_results.json) |
 | Lấy mẫu calibration trên ViBidLQA | [Limit 3, PhoBERT-base và launcher hai GPU](limitations/phobert_vibidlqa_sampling/README.md) | [EM/F1, manifest và runtime](limitations/phobert_vibidlqa_sampling/RESULTS.md) |
 | Limits 1–3 trên UIT-VSFC | [Runner PhoBERT-base/large, phân tầng và quota](limitations/phobert_uit_vsfc/README.md) | [Tóm tắt và JSON gốc](limitations/phobert_uit_vsfc/results/) |
 | Limits 2–3 và ablation λ trên UVW-2026 | [Các stage context, lấy mẫu và λ](figure3/gpt2_lm/README.md#độ-dài-context-hiệu-chuẩn-của-dual-cp) | [Kết quả UVW-2026 mở rộng](figure3/uvw/RESULTS.md#thực-nghiệm-mở-rộng) |

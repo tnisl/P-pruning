@@ -9,8 +9,15 @@ Cả ba cửa sổ được ghép cặp trên cùng tập **200 và 400 vị tr�
 Từ thư mục gốc repo (cần cài `experiments/limitations/phobert_vibidlqa/requirements.txt` kèm `sentencepiece` và `protobuf`):
 
 ```bash
+python -m pip install -r experiments/limitations/phobert_vibidlqa/requirements.txt sentencepiece protobuf
+
+# 1. Chỉ đo calibration (cosine + Jaccard, chạy được trên GPU 4 GB VRAM)
 python experiments/limitations/xlmr_vibidlqa/run_calibration.py \
   --output /tmp/xlmr-vibidlqa-cal
+
+# 2. Calibration + fine-tune 512 token trên ViBidLQA (cần GPU >= 16 GB VRAM, ví dụ T4)
+python experiments/limitations/xlmr_vibidlqa/run_finetune.py \
+  --budget 200 --output /tmp/xlmr-vibidlqa-ft-200
 ```
 
 Trên GPU 4 GB VRAM, `--dtype auto` tự chọn FP16 khi forward (`--batch-size 2`) và ép activation về FP32 trên CPU trước khi tính cosine và phân cụm.
