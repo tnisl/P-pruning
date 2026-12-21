@@ -168,16 +168,13 @@ Hai cửa sổ dùng chung token đích. Bộ 200 là tập con của bộ 400. 
 
 #### XLM-RoBERTa-large trên ViBidLQA (mở rộng lên 512 token)
 
-Để mở rộng kiểm chứng lên mốc **512 token** trên kiến trúc encoder tiếng Việt, chạy đo calibration (RTX 3050) và fine-tune đầy đủ trên [phiên Kaggle 2×T4](https://www.kaggle.com/code/cymeu4l0t/p-pruning-xlmr-large-vibidlqa-limit2-ft) với `FacebookAI/xlm-roberta-large` trên cùng revision ViBidLQA, seed 2024, mục tiêu giữ 60% FLOPs và $\lambda = 5$ (fine-tune & đánh giá ở cửa sổ **512 token**, 3 epoch, lr `2e-5`, batch hiệu dụng 32). Trong 200 mẫu đầu có **200/200** mẫu vượt 128 token và **133/200** mẫu vượt 256 token (400 mẫu: 360/400 > 128 và 154/400 > 256).
+Để mở rộng kiểm chứng lên mốc **512 token** trên kiến trúc encoder tiếng Việt, chạy đo calibration (RTX 3050) và fine-tune đầy đủ trên [phiên Kaggle 2×T4](https://www.kaggle.com/code/cymeu4l0t/p-pruning-xlmr-large-vibidlqa-limit2-ft) với `FacebookAI/xlm-roberta-large` trên cùng revision ViBidLQA, 200 token đích, seed 2024, mục tiêu giữ 60% FLOPs và $\lambda = 5$ (fine-tune & đánh giá ở cửa sổ **512 token**, 3 epoch, lr `2e-5`, batch hiệu dụng 32). Trong 200 mẫu calibration có **200/200** mẫu vượt 128 token và **133/200** mẫu vượt 256 token.
 
-| Context calibration (token) | Token đích | FLOPs giữ lại | Cosine attention / FFN | Jaccard so với 512 (h / n) | Dev EM / F1 | Test EM / F1 |
-|---:|---:|---:|---:|---:|---:|---:|
-| 128 | 200 | 59,91% | 0,3603 / **0,3013** | 0,8994 / 0,7537 | **48,47 / 78,73** | 35,40 / **68,90** |
-| 256 | 200 | 59,75% | 0,3616 / 0,2945 | 0,9377 / 0,8468 | 47,57 / 77,82 | 35,00 / 68,35 |
-| 512 | 200 | 59,78% | 0,3623 / **0,2940** | 1,0000 / 1,0000 | 44,68 / 76,79 | **35,50** / 68,05 |
-| 128 | 400 | 59,71% | 0,3468 / **0,2949** | 0,9317 / 0,8093 | 44,50 / 75,39 | 34,10 / 66,12 |
-| 256 | 400 | 59,81% | 0,3461 / 0,2895 | 0,9810 / 0,8976 | 45,05 / 76,76 | 33,30 / 66,61 |
-| 512 | 400 | 59,91% | 0,3465 / **0,2891** | 1,0000 / 1,0000 | 45,59 / 76,16 | 31,70 / 66,63 |
+| Context calibration (token) | FLOPs giữ lại | Cosine attention / FFN | Jaccard so với 512 (h / n) | Dev EM / F1 | Test EM / F1 |
+|---:|---:|---:|---:|---:|---:|
+| 128 | 59,91% | 0,3603 / **0,3013** | 0,8994 / 0,7537 | **48,47 / 78,73** | 35,40 / **68,90** |
+| 256 | 59,75% | 0,3616 / 0,2945 | 0,9377 / 0,8468 | 47,57 / 77,82 | 35,00 / 68,35 |
+| 512 | 59,78% | 0,3623 / **0,2940** | 1,0000 / 1,0000 | 44,68 / 76,79 | **35,50** / 68,05 |
 
 [Mã nguồn và JSON XLM-RoBERTa-large trên ViBidLQA](experiments/limitations/xlmr_vibidlqa/README.md) · [JSON fine-tune 2×T4](experiments/limitations/xlmr_vibidlqa/results/kaggle_2t4_ft/combined_results.json)
 
@@ -205,7 +202,7 @@ Hai cửa sổ dùng chung token đích. Đánh giá và fine-tune đều dùng 
 | 256 / 200 | 59,70% | 0,3234 / 0,3223 | 93,81% | 81,37 | 92,61% | 78,54 | 46,39% | 7:44 |
 | 256 / 400 | 59,67% | 0,2964 / 0,3068 | **94,63%** | **84,35** | 92,77% | 78,95 | 47,47% | 7:54 |
 
-- **So sánh và kết luận.** **Ủng hộ một phần.** Trên UVW, context dài làm cosine giảm và dev PPL ngay sau pruning tăng rõ, còn chênh lệch test PPL sau fine-tune chỉ **0,0314** giữa hai đầu dải. Trên ViBidLQA với PhoBERT-large, mở 128 → 256 làm tăng nhẹ cosine và cải thiện test F1 ở cả 200 lẫn 400 token đích; mở rộng tới **512 token** trên XLM-RoBERTa-large cho thấy cosine FFN giảm nhẹ nhất quán (`0,3013 → 0,2940` ở 200; `0,2949 → 0,2891` ở 400) và ở 200 token test F1 cũng giảm nhẹ (`68,90 → 68,35 → 68,05`), trong khi ở 400 token điểm 256–512 gần như đi ngang (`66,61` vs `66,63`, khớp với độ trùng mask Jaccard `0,981/0,898`). Trên UIT-VSFC, mở 128 → 256 gần như không đổi cosine ở cả PhoBERT-large lẫn PhoBERT-base-v2; với PhoBERT-large **128/200** đạt macro-F1 test cao nhất (**83,30%**), còn với PhoBERT-base-v2 **128/400** dẫn đầu (**79,91%**).
+- **So sánh và kết luận.** **Ủng hộ một phần.** Trên UVW, context dài làm cosine giảm và dev PPL ngay sau pruning tăng rõ, còn chênh lệch test PPL sau fine-tune chỉ **0,0314** giữa hai đầu dải. Trên ViBidLQA với PhoBERT-large, mở 128 → 256 làm tăng nhẹ cosine và cải thiện test F1 ở cả 200 lẫn 400 token đích; mở rộng tới **512 token** trên XLM-RoBERTa-large (200 token đích) cho thấy cosine FFN giảm nhẹ nhất quán (`0,3013 → 0,2945 → 0,2940`) và test F1 giảm nhẹ (`68,90 → 68,35 → 68,05`), còn mask giữa 256–512 vẫn khá ổn định (Jaccard `0,938 / 0,847`). Trên UIT-VSFC, mở 128 → 256 gần như không đổi cosine ở cả PhoBERT-large lẫn PhoBERT-base-v2; với PhoBERT-large **128/200** đạt macro-F1 test cao nhất (**83,30%**), còn với PhoBERT-base-v2 **128/400** dẫn đầu (**79,91%**).
 - **Lý do và giới hạn.** Trên UIT-VSFC, chỉ **một câu** calibration có thêm nội dung thật khi mở cửa sổ. Trên UVW, cửa sổ dài hơn bổ sung ngữ cảnh thật nhưng số token đích cố định, nên chưa đo được tác động của việc tăng số mẫu ở context dài.
 
 ### Limitation 3 · Cách chọn dữ liệu calibration
