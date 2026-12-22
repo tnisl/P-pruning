@@ -4,28 +4,28 @@ Repo này tái thực nghiệm phương pháp **P-pruning** từ bài báo *Prun
 
 ## Chạy thực nghiệm
 
-Nếu chưa có bản checkout, chạy `git clone https://github.com/tnisl/P-pruning.git` rồi `cd P-pruning`. Các job Kaggle cần GPU và Internet. Các runner chạy trực tiếp cần PyTorch có CUDA và bộ thư viện của từng thực nghiệm. Dùng cấu hình và phiên bản thư viện trong hướng dẫn tương ứng khi cần tái lập số liệu.
+Clone repo bằng `git clone https://github.com/tnisl/P-pruning.git && cd P-pruning`. Các runner chạy trực tiếp cần PyTorch có CUDA; các job Kaggle cần bật GPU và Internet. Xem [experiments/README.md](experiments/README.md) để có đầy đủ lệnh cho từng phép đo.
 
 | Thực nghiệm | Hướng dẫn chạy |
 |---|---|
-| Figure 2 · BERT trên MRPC, SST-2 và QNLI | [Baseline, Dual-CP, KCM và Mask-Tuning](experiments/README.md#figure-2--bert-trên-glue) |
+| Figure 2 · BERT trên MRPC, SST-2 và QNLI | [Baseline, Dual-CP, KCM và Mask-Tuning](experiments/README.md#figure-2--bert-trên-glue-mrpc-sst-2-qnli) |
 | Table 2 · BERT trên GLUE | [Script chọn tác vụ và cấu hình ablation](experiments/table2/glue/README.md) |
-| Figure 3 · GPT-2 trên WikiText-2, PTB và UVW-2026 | [Đóng gói và gửi job GPT-2](experiments/README.md#figure-3--gpt-2) |
-| Figure 4 · Thời gian pruning và fine-tune trên MNLI | [Script và cấu hình 60% / 20% FLOPs](experiments/README.md#figure-4--mnli) |
-| VlogQA, ViBidLQA-EQA và UIT-VSFC với PhoBERT-base-v2 | [Các job mở rộng trên dữ liệu tiếng Việt](experiments/README.md#thực-nghiệm-mở-rộng-trên-dữ-liệu-tiếng-việt) |
-| Limitations 1–3 và ablation λ | [Runner cho UVW-2026, ViBidLQA và UIT-VSFC](experiments/README.md#limitations-và-ablation-λ) |
+| Figure 3 · GPT-2 trên WikiText-2, PTB và UVW-2026 | [Đóng gói và gửi job GPT-2](experiments/README.md#figure-3--gpt-2-trên-wikitext-2-ptb-và-uvw-2026) |
+| Figure 4 · Thời gian pruning và fine-tune trên MNLI | [Script và cấu hình 60% / 20% FLOPs](experiments/README.md#figure-4--thời-gian-pruning--fine-tuning-trên-mnli) |
+| VlogQA, ViBidLQA-EQA và UIT-VSFC với PhoBERT-base-v2 | [Các job mở rộng trên dữ liệu tiếng Việt](experiments/README.md#3-thực-nghiệm-mở-rộng-trên-dữ-liệu-tiếng-việt) |
+| Limitations 1–3 và ablation λ | [Runner cho UVW-2026, ViBidLQA và UIT-VSFC](experiments/README.md#4-kiểm-chứng-limitations-6-và-ablation-λ) |
 
 ### Chạy nhanh một cấu hình
 
-Ví dụ dưới đây chạy thử Figure 4 trên một tập con MNLI với PyTorch có CUDA. Hai cấu hình là BERT dense và Dual-CP ở mức giữ **60% FLOPs**.
+Ví dụ chạy thử Figure 4 trên tập con MNLI (BERT dense và Dual-CP giữ **60% FLOPs**):
 
 ```bash
 python -m pip install -r experiments/shared/requirements-bert.txt
-python experiments/figure4/run_figure4.py --mode smoke --configs bert,ours_0.6 \
+python experiments/figure4/mnli/run_figure4.py --mode smoke --configs bert,ours_0.6 \
   --output_dir /tmp/p-pruning/figure4-smoke
 ```
 
-Runner lưu `run_report.json` và `plot_data.csv` trong thư mục output. [Lệnh chạy đầy đủ cho từng thực nghiệm, gồm cách gửi script lên Kaggle](experiments/README.md)
+Runner lưu `run_report.json` và `plot_data.csv` trong thư mục output. [Hướng dẫn chạy đầy đủ](experiments/README.md)
 
 ## Kết quả tái thực nghiệm
 
@@ -107,10 +107,10 @@ Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số t�
 
 | Dữ liệu | Kết quả |
 |---|---|
-| UVW-2026 | [Figure 3 với GPT-2, test perplexity theo mức FLOPs](experiments/figure3/uvw/RESULTS.md#figure-3) |
+| UVW-2026 | [Figure 3 với GPT-2, test perplexity theo mức FLOPs](experiments/RESULTS.md#report-figure3-uvw) |
 | VlogQA | [EM/F1 của dense, Dual-CP, KCM và Mask-Tuning](experiments/RESULTS.md#kết-quả-thực-nghiệm-dataset-vlogqa) |
 | ViBidLQA-EQA | [Table 2 với PhoBERT-base-v2](experiments/RESULTS.md#4-kết-quả-thực-nghiệm-dataset-vibidlqa-eqa--table-2) |
-| UIT-VSFC | [Table 2](experiments/RESULTS.md#uit-vsfc-sentiment--table-2-phobert-base-v2) ([chẩn đoán 3 seed](experiments/table2/uit-vsfc/README.md#chẩn-đoán-lặp-3-seed-2024-2025-2026-kèm-f1-từng-lớp)) và [Figure 4](experiments/RESULTS.md#uit-vsfc-sentiment---figure-4-phobert-base-v2-t4) với PhoBERT-base-v2 |
+| UIT-VSFC | [Table 2](experiments/RESULTS.md#uit-vsfc-sentiment--table-2-phobert-base-v2) ([chẩn đoán 3 seed](experiments/table2/uit-vsfc/README.md#2-chẩn-đoán-3-seed-20242026-trên-mirror-công-khai)) và [Figure 4](experiments/RESULTS.md#uit-vsfc-sentiment---figure-4-phobert-base-v2-t4) với PhoBERT-base-v2 |
 
 ## Thực nghiệm limitations
 
@@ -169,7 +169,7 @@ Context dài hơn đi kèm cosine thấp hơn và Dev PPL cao hơn ngay sau prun
 
 #### PhoBERT-large trên ViBidLQA
 
-Các cửa sổ calibration 128 và 256 token dùng cùng vị trí token đích. Mẫu 200 là 200 vị trí đầu của mẫu 400. Cả bốn cấu hình dùng cửa sổ 256 token khi fine-tune và đánh giá, với learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Cosine là trung bình của median từng layer. [Báo cáo, cosine từng layer và Jaccard của mask](experiments/result.md#report-limitations-phobert_vibidlqa)
+Các cửa sổ calibration 128 và 256 token dùng cùng vị trí token đích. Mẫu 200 là 200 vị trí đầu của mẫu 400. Cả bốn cấu hình dùng cửa sổ 256 token khi fine-tune và đánh giá, với learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Cosine là trung bình của median từng layer. [Báo cáo, cosine từng layer và Jaccard của mask](experiments/RESULTS.md#report-limitations-phobert_vibidlqa)
 
 | Context calibration (token) | Token đích | FLOPs giữ lại | Cosine attention / FFN | Dev EM / F1 | Test EM / F1 |
 |---:|---:|---:|---:|---:|---:|
@@ -216,7 +216,7 @@ python experiments/figure3/gpt2_lm/report_uvw_limitations.py \
 
 #### PhoBERT-base trên ViBidLQA
 
-So sánh lấy mẫu ngẫu nhiên và phân tầng nhẹ ở mức 200 và 400 token calibration. Mỗi context train đóng góp một token đích. Phân tầng theo số cửa sổ cần để đọc hết đoạn văn, gồm một, hai hoặc ít nhất ba cửa sổ. Hai nhánh pruning chạy trên hai GPU T4 riêng. Tất cả điểm EM/F1 được đo sau fine-tune với cùng split, cửa sổ 256 token, learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Các điểm in đậm là điểm cao nhất trong từng cột. [Báo cáo và kết quả theo nhóm](experiments/result.md#report-limitations-phobert_vibidlqa_sampling)
+So sánh lấy mẫu ngẫu nhiên và phân tầng nhẹ ở mức 200 và 400 token calibration. Mỗi context train đóng góp một token đích. Phân tầng theo số cửa sổ cần để đọc hết đoạn văn, gồm một, hai hoặc ít nhất ba cửa sổ. Hai nhánh pruning chạy trên hai GPU T4 riêng. Tất cả điểm EM/F1 được đo sau fine-tune với cùng split, cửa sổ 256 token, learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Các điểm in đậm là điểm cao nhất trong từng cột. [Báo cáo và kết quả theo nhóm](experiments/RESULTS.md#report-limitations-phobert_vibidlqa_sampling)
 
 | Cấu hình | Token calibration | FLOPs giữ lại | Dev EM / F1 | Test EM / F1 |
 |---|---:|---:|---:|---:|
