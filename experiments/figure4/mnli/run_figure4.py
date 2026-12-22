@@ -14,7 +14,7 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 FIGURE4_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(FIGURE4_DIR))
@@ -39,7 +39,7 @@ def parse_args():
     parser.add_argument("--configs", default=None, help="Comma-separated Figure 4 config IDs (e.g. kcm_0.2,mask_tuning_0.2)")
     parser.add_argument("--seed", type=int, default=3407)
     parser.add_argument("--model", default=MODEL_DEFAULT)
-    parser.add_argument("--output_dir", default="experiments/figure4/results")
+    parser.add_argument("--output_dir", default="experiments/figure4/mnli/results")
     parser.add_argument("--checkpoint", default=None, help="Already fine-tuned dense MNLI checkpoint for post-pruning methods")
     parser.add_argument("--max_train_samples", type=int, default=None)
     parser.add_argument("--max_eval_samples", type=int, default=None)

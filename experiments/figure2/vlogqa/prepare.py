@@ -51,7 +51,7 @@ with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(here / name, here.name + "/" + name)
     for name in ("src/mask/collect.py", "src/mask/cluster.py", "src/utils/submodule.py",
                  "src/utils/extract.py", "src/utils/flops.py"):
-        z.write(here.parents[1] / "shared" / "phobert_source" / name, "P-pruning-main/" + name)
+        z.write(here.parents[1] / "shared" / "pruning/extended" / name, "P-pruning-main/" + name)
 payload = buffer.getvalue()
 packages = [line.strip() for line in (here/'requirements.txt').read_text().splitlines() if line.strip()]
 job = here / "jobs" / a.name

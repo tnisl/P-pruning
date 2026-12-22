@@ -55,7 +55,7 @@ Mỗi ô ghi accuracy (%) trong bài báo → accuracy khi chạy lại. Số tr
 
 #### Thời gian pruning ở mức 60% FLOPs
 
-![Accuracy theo thời gian pruning cho Ours, KCM và Mask-Tuning trên MNLI trong lần chạy Kaggle v15.](experiments/figure4/figure4_pruning_time_kaggle_v15.png)
+![Accuracy theo thời gian pruning cho Ours, KCM và Mask-Tuning trên MNLI trong lần chạy Kaggle v15.](experiments/figure4/mnli/figure4_pruning_time_kaggle_v15.png)
 
 Biểu đồ thể hiện accuracy trên MNLI matched theo thời gian pruning (thang log) ở mức khoảng 60% FLOPs. Lần chạy full v15 dùng Tesla T4, seed `3407`, learning rate `2e-5` và 3 epoch. [Kết quả MNLI v15 trên Kaggle](https://www.kaggle.com/code/cymeu4l0t/p-pruning-figure-4-mnli?scriptVersionId=372172179)
 
@@ -70,7 +70,7 @@ Biểu đồ thể hiện accuracy trên MNLI matched theo thời gian pruning (
 
 #### Thời gian pruning ở mức 20% FLOPs
 
-![Accuracy MNLI matched theo thời gian pruning ở mức 20% FLOPs cho Ours, KCM và Mask-Tuning trong lần chạy Kaggle v6.](experiments/figure4/figure4_pruning_only_kaggle_v6_20pct.png)
+![Accuracy MNLI matched theo thời gian pruning ở mức 20% FLOPs cho Ours, KCM và Mask-Tuning trong lần chạy Kaggle v6.](experiments/figure4/mnli/figure4_pruning_only_kaggle_v6_20pct.png)
 
 Lần chạy full v6 dùng `bert-base-uncased` trên Tesla T4, seed `3407`, learning rate `2e-5`, batch size 32 và 3 epoch. Biểu đồ đặt accuracy MNLI matched theo thời gian pruning trên trục log. [Kết quả MNLI v6 trên Kaggle](https://www.kaggle.com/code/lctrnnguynkhi/tnkl-p-pruning-figure4-0-2-flops?scriptVersionId=372998334)
 
@@ -87,7 +87,7 @@ KCM ở mức 20% dùng bản mở rộng xếp hạng và cắt thêm attention
 
 #### Thời gian fine-tuning theo FLOPs giữ lại
 
-![Hệ số tăng tốc fine-tuning trên MNLI, với BERT làm mốc 1× và tám điểm Ours từ Kaggle v15–v17.](experiments/figure4/figure4_finetuning_time_kaggle_v15_v17.png)
+![Hệ số tăng tốc fine-tuning trên MNLI, với BERT làm mốc 1× và tám điểm Ours từ Kaggle v15–v17.](experiments/figure4/mnli/figure4_finetuning_time_kaggle_v15_v17.png)
 
 Biểu đồ dùng các mức FLOPs mục tiêu trên trục ngang. Hệ số tăng tốc bằng thời gian fine-tuning BERT v15 chia cho thời gian fine-tuning Ours tại từng mức. Cả ba phiên đều chạy full MNLI trên Tesla T4. Bảng ghi thêm FLOPs thực tế và accuracy của từng điểm. [Kaggle v15](https://www.kaggle.com/code/cymeu4l0t/p-pruning-figure-4-mnli?scriptVersionId=372172179) · [Kaggle v16](https://www.kaggle.com/code/cymeu4l0t/p-pruning-figure-4-mnli?scriptVersionId=372621297) · [Kaggle v17](https://www.kaggle.com/code/cymeu4l0t/p-pruning-figure-4-mnli?scriptVersionId=372621541)
 
@@ -169,7 +169,7 @@ Context dài hơn đi kèm cosine thấp hơn và Dev PPL cao hơn ngay sau prun
 
 #### PhoBERT-large trên ViBidLQA
 
-Các cửa sổ calibration 128 và 256 token dùng cùng vị trí token đích. Mẫu 200 là 200 vị trí đầu của mẫu 400. Cả bốn cấu hình dùng cửa sổ 256 token khi fine-tune và đánh giá, với learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Cosine là trung bình của median từng layer. [Báo cáo, cosine từng layer và Jaccard của mask](experiments/limitations/phobert_vibidlqa/RESULTS.md)
+Các cửa sổ calibration 128 và 256 token dùng cùng vị trí token đích. Mẫu 200 là 200 vị trí đầu của mẫu 400. Cả bốn cấu hình dùng cửa sổ 256 token khi fine-tune và đánh giá, với learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Cosine là trung bình của median từng layer. [Báo cáo, cosine từng layer và Jaccard của mask](experiments/result.md#report-limitations-phobert_vibidlqa)
 
 | Context calibration (token) | Token đích | FLOPs giữ lại | Cosine attention / FFN | Dev EM / F1 | Test EM / F1 |
 |---:|---:|---:|---:|---:|---:|
@@ -216,7 +216,7 @@ python experiments/figure3/gpt2_lm/report_uvw_limitations.py \
 
 #### PhoBERT-base trên ViBidLQA
 
-So sánh lấy mẫu ngẫu nhiên và phân tầng nhẹ ở mức 200 và 400 token calibration. Mỗi context train đóng góp một token đích. Phân tầng theo số cửa sổ cần để đọc hết đoạn văn, gồm một, hai hoặc ít nhất ba cửa sổ. Hai nhánh pruning chạy trên hai GPU T4 riêng. Tất cả điểm EM/F1 được đo sau fine-tune với cùng split, cửa sổ 256 token, learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Các điểm in đậm là điểm cao nhất trong từng cột. [Báo cáo và kết quả theo nhóm](experiments/limitations/phobert_vibidlqa_sampling/RESULTS.md)
+So sánh lấy mẫu ngẫu nhiên và phân tầng nhẹ ở mức 200 và 400 token calibration. Mỗi context train đóng góp một token đích. Phân tầng theo số cửa sổ cần để đọc hết đoạn văn, gồm một, hai hoặc ít nhất ba cửa sổ. Hai nhánh pruning chạy trên hai GPU T4 riêng. Tất cả điểm EM/F1 được đo sau fine-tune với cùng split, cửa sổ 256 token, learning rate `2e-5`, batch hiệu dụng 32 và 3 epoch. Các điểm in đậm là điểm cao nhất trong từng cột. [Báo cáo và kết quả theo nhóm](experiments/result.md#report-limitations-phobert_vibidlqa_sampling)
 
 | Cấu hình | Token calibration | FLOPs giữ lại | Dev EM / F1 | Test EM / F1 |
 |---|---:|---:|---:|---:|

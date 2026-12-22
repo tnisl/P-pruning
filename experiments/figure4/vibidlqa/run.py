@@ -31,6 +31,8 @@ def main():
     parser.add_argument("--epochs", type=int, default=4)
     parser.add_argument("--lr", type=float, default=2e-5)
     parser.add_argument("--output", default="/kaggle/working/results/vibidlqa-figure4")
+    parser.add_argument("--right-only", action="store_true")
+    parser.add_argument("--kaggle-checkpoint", action="store_true")
     parser.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
     if not args.ratios or any(not 0 < r <= 1 for r in args.ratios):
@@ -110,7 +112,16 @@ def main():
     print(f"GPU: {gpu}", flush=True)
     torch.set_num_threads(4)
     token = os.environ.get("HF_TOKEN")
-    revision = HfApi().model_info(args.model, token=token).sha
+    model_source = args.model
+    if args.kaggle_checkpoint:
+        candidates = [path.parent for path in Path("/kaggle/input").rglob("config.json")
+                      if all((path.parent / name).is_file() for name in ("vocab.txt", "bpe.codes"))
+                      and any((path.parent / name).is_file() for name in ("model.safetensors", "pytorch_model.bin"))]
+        if len(candidates) != 1:
+            raise RuntimeError(f"Expected one complete PhoBERT checkpoint, found {candidates}")
+        model_source = str(candidates[0])
+        print(f"CHECKPOINT {model_source}", flush=True)
+    revision = None if args.kaggle_checkpoint else HfApi().model_info(args.model, token=token).sha
     out = Path(args.output)
     if args.smoke:
         out = out / "smoke"
@@ -123,7 +134,7 @@ def main():
     from local_data import read_split
     from transformers import AutoTokenizer
     preflight_tokenizer = AutoTokenizer.from_pretrained(
-        args.model, revision=revision, use_fast=False
+        model_source, revision=revision, use_fast=False, local_files_only=args.kaggle_checkpoint
     )
     for split in ("train", "dev", "test"):
         rows = read_split(data_dir, split)
@@ -238,7 +249,7 @@ def main():
             raise FileExistsError(f"Use a new --output or omit completed ratios: {run_dir}")
         set_seed(args.seed)
         print(f"START retained FLOPs={ratio:.1f}, model={args.model}, epochs={args.epochs}", flush=True)
-        result = train(smoke=args.smoke, run_id=f"r{round(100*ratio)}", init_model=args.model,
+        result = train(smoke=args.smoke, run_id=f"r{round(100*ratio)}", init_model=model_source,
                        init_revision=revision, output_dir=run_dir, transform=transform,
                        epochs=args.epochs, learning_rate=args.lr, seed=args.seed)
         save(run_dir / "experiment.json", vars(args) | {"ratio": ratio, "model_revision": revision,
@@ -262,7 +273,7 @@ def main():
               f" | test EM={result['test']['EM']:.2f} F1={result['test']['F1']:.2f}", flush=True)
         gc.collect()
         torch.cuda.empty_cache()
-    if "baseline" in args.methods:
+    if "baseline" in args.methods and not args.right_only:
         from left import run_left
         run_left(out / "baseline" / "model", data_dir, out)
     print(json.dumps(records, indent=2), flush=True)

@@ -3,7 +3,7 @@ import torch
 from transformers import GPT2Config,GPT2LMHeadModel
 from gpt2_masks import gates,rescale
 from importlib.util import spec_from_file_location,module_from_spec
-source = Path(__file__).resolve().parents[2] / 'shared' / 'pruning_source'
+source = Path(__file__).resolve().parents[2] / 'shared/pruning/classic'
 spec=spec_from_file_location('kcm', source / 'src/mask/kcm.py'); k=module_from_spec(spec);spec.loader.exec_module(k)
 torch.set_num_threads(2);torch.manual_seed(12)
 m=GPT2LMHeadModel(GPT2Config(n_layer=2,n_head=2,n_embd=8,n_positions=32,n_ctx=32,vocab_size=31)).eval()

@@ -71,7 +71,7 @@ kaggle kernels push -p experiments/figure3/gpt2_lm/jobs/p-pruning-uvw-gpt2-calib
 - Paper: https://aclanthology.org/2024.lrec-main.1162.pdf — mục 4, 4.2, Figure 3.
 - P-pruning chính thức: https://github.com/applewpj/P-pruning
 - Mask-Tuning chính thức: https://github.com/WoosukKwon/retraining-free-pruning
-- Mask-Tuning vendored trong [Mask-Tuning đi kèm mã dùng chung](../../shared/pruning_source/third_party/mask_tuning/), commit
+- Mask-Tuning vendored trong [Mask-Tuning đi kèm mã dùng chung](../../shared/pruning/classic/third_party/mask_tuning/), commit
   `806ac5a6ff53b4978e5330d45a3de692493e4d0b`; giữ thông tin nguồn đi kèm.
 
 Không tìm được implementation công khai của chính các baseline GPT-2 trong Figure 3

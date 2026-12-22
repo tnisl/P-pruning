@@ -15,7 +15,7 @@ parser.add_argument("--smoke", action="store_true")
 args = parser.parse_args()
 here = Path(__file__).resolve().parent
 qa = here.parents[1] / "figure2" / "vlogqa"
-repo = here.parents[1] / "shared" / "phobert_source"
+repo = here.parents[1] / "shared" / "pruning/extended"
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as bundle:
     for file in ("run.py", "dataset.py"):

@@ -21,7 +21,7 @@ from transformers import (
 
 from data import COUNTS, LENGTHS, calibration_pairs, compact, encode_rows, make_features, read_rows, split_training
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'shared' / 'pruning_source'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'shared/pruning/classic'))
 from src.mask.cluster import _distance_tree, calculate_retained_head, calculate_retained_neuron, derive_head_tree
 from src.utils.extract import extract_config, extract_key
 from src.utils.flops import flops_per_head, flops_per_neuron

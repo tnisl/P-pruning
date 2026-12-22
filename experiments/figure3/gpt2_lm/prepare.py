@@ -18,7 +18,7 @@ if ablation and (a.dataset != 'uvw' or a.ratios != [.6]):
 if a.micro_batch<1 or 32%a.micro_batch:p.error('micro-batch must divide effective batch 32')
 if any(r not in [.9,.8,.7,.6,.5] for r in a.ratios):p.error('Figure3 ratios are .9,.8,.7,.6,.5')
 folder=Path(__file__).resolve().parent
-source=folder.parents[1]/'shared'/'pruning_source'
+source=folder.parents[1]/'shared/pruning/classic'
 buffer=io.BytesIO()
 with zipfile.ZipFile(buffer,'w',zipfile.ZIP_DEFLATED) as z:
     for f in source.rglob('*'):

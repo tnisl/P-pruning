@@ -1,7 +1,7 @@
 # WikiText-2 — Figure 3
 
-Ba giai đoạn chạy là baseline, post-pruning và Dual-CP.
-Các script gọi [runner GPT-2 dùng chung](../gpt2_lm/) và đóng gói mã từ [experiments/shared/pruning_source](../../shared/pruning_source/).
+Ba folder baseline, postprune, dual_cp cung cấp lệnh chạy riêng cho WikiText-2.
+Các script gọi [runner GPT-2 dùng chung](../gpt2_lm/) và đóng gói mã từ [experiments/shared/pruning/classic](../../shared/pruning/classic/).
 
 GPT-2 ~124M, seed2024, LR1e-4, 10 epoch, effective batch32,
 microbatch2 × gradient accumulation16, FP32, block512.

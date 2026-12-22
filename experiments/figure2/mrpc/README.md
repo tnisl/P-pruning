@@ -21,4 +21,4 @@ python experiments/figure2/mrpc/dual_cp/prepare.py --username your-kaggle-userna
 kaggle kernels push -p experiments/figure2/mrpc/dual_cp --accelerator NvidiaTeslaT4
 ```
 
-Code nguồn dùng chung nằm tại [experiments/shared/pruning_source](../../shared/pruning_source/).
+Code nguồn dùng chung nằm tại [experiments/shared/pruning/classic](../../shared/pruning/classic/).

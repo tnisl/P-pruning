@@ -45,4 +45,4 @@ Tám mức 0.9 đến 0.2: mỗi mức pruning BERT pretrained rồi fine-tune �
 
 ## Lưu ý phương pháp
 
-Code dùng chung từ [experiments/shared/pruning_source](../../shared/pruning_source/). KCM ở ngân sách không khả thi với FFN-only dùng kcm_head_extension, là bản mở rộng thử nghiệm, không phải KCM gốc. Dual-CP ghi rõ fallback phân bổ nếu công thức lambda=5 không khả thi. FLOPs là ước tính theo các phần được giữ, không phải tốc độ đo trực tiếp. Các job lưu kết quả, dự đoán, cấu hình và mask trong output Kaggle.
+Code dùng chung từ [experiments/shared/pruning/classic](../../shared/pruning/classic/). KCM ở ngân sách không khả thi với FFN-only dùng kcm_head_extension, là bản mở rộng thử nghiệm, không phải KCM gốc. Dual-CP ghi rõ fallback phân bổ nếu công thức lambda=5 không khả thi. FLOPs là ước tính theo các phần được giữ, không phải tốc độ đo trực tiếp. Các job lưu kết quả, dự đoán, cấu hình và mask trong output Kaggle.
