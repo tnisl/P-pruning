@@ -18,4 +18,4 @@ Dual-CP chạy độc lập, mặc định tám mức FLOPs 0.9 đến 0.2:
 .\experiments\figure2\mrpc\dual_cp\submit.ps1 -KaggleUsername your-kaggle-username -Seed 2024
 ```
 
-Code nguồn dùng chung nằm tại [experiments/pruning_source](../../pruning_source/).
+Code nguồn dùng chung nằm tại [experiments/shared/pruning/classic](../../shared/pruning/classic/).

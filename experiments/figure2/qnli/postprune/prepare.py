@@ -12,7 +12,7 @@ parser.add_argument("--username", required=True)
 parser.add_argument("--method", choices=["both", "mask_tuning", "kcm"], default="both")
 args = parser.parse_args()
 folder = Path(__file__).resolve().parent
-source = folder.parents[2] / "pruning_source"
+source = folder.parents[2] / "shared/pruning/classic"
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
     for path in sorted(source.rglob("*")):

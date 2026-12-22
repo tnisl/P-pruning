@@ -1,0 +1,33 @@
+{
+  "_id": "621ffdd236468d709f18417a",
+  "id": "uitnlp/vietnamese_students_feedback",
+  "author": "uitnlp",
+  "sha": "2d76906157232f87e9883fa37ebfc91ffdee1f83",
+  "lastModified": "2024-03-07T20:28:57.000Z",
+  "private": false,
+  "gated": false,
+  "disabled": false,
+  "tags": [
+    "region:us"
+  ],
+  "downloads": 1379,
+  "likes": 33,
+  "siblings": [
+    {
+      "rfilename": ".gitattributes"
+    },
+    {
+      "rfilename": "default/test/0000.parquet"
+    },
+    {
+      "rfilename": "default/train/0000.parquet"
+    },
+    {
+      "rfilename": "default/validation/0000.parquet"
+    }
+  ],
+  "createdAt": "2022-03-02T23:29:22.000Z",
+  "usedStorage": 31473895,
+  "hashAlgorithm": "sha1",
+  "storageVersion": 1
+}

@@ -12,7 +12,7 @@ from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 from uvw import DATASET, REVISION
 from uvw_scoring import load_grouped_test, scored_rows, summarize, summarize_groups
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'pruning_source'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'shared/pruning/classic'))
 from src.mask.kcm import apply_recipe
 from src.utils.extract import extract_config, extract_key
 from src.utils.submodule import Architecture

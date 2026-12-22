@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory = $true)][string]$KaggleUsername,
     [ValidateRange(0, 2147483647)][int]$Seed = 42,
     [ValidateRange(1, 100000)][int]$SamplingTokens = 200,
+    [ValidateSet("phobert-v2", "xlmr-base")][string]$Backbone = "phobert-v2",
     [string]$ModelDataset = 'phamthinhzoro/uit-vsfc-phobert-base-v2',
     [string]$NeutralReferenceMask,
     [string]$NeutralReferenceNotebook,
@@ -25,10 +26,12 @@ if ($NeutralReferenceNotebook) {
     $neutralArgs = @('--neutral-reference-notebook', $NeutralReferenceNotebook.ToLowerInvariant())
     $neutralSuffix = '-neutral32'
 }
-$slug = "uit-vsfc-table2$tokenSuffix$neutralSuffix-seed$Seed"
-$jobPath = Join-Path $PSScriptRoot "jobs/$slug"
+$backboneSuffix = if ($Backbone -eq "xlmr-base") { "-xlmr-base" } else { "" }
+$slug = "uit-vsfc-table2$backboneSuffix$tokenSuffix$neutralSuffix-seed$Seed"
+$folder = if ($Backbone -eq 'xlmr-base') { 'jobs/xlmr' } else { 'jobs/phobert' }
+$jobPath = Join-Path $PSScriptRoot "$folder/$slug"
 
-python $preparePath --experiment table2 --username $owner --seed $Seed --sampling-tokens $SamplingTokens --model-dataset $ModelDataset @neutralArgs
+python $preparePath --experiment table2 --username $owner --seed $Seed --sampling-tokens $SamplingTokens --model-dataset $ModelDataset --backbone $Backbone @neutralArgs
 if ($LASTEXITCODE -ne 0) { throw "Packaging failed for seed $Seed." }
 
 if ($PrepareOnly) {

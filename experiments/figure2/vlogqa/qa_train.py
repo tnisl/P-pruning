@@ -41,8 +41,9 @@ def train(smoke=True, run_id='', *, init_model=None, init_revision=None,
     set_seed(seed)
     config_path = OUT / 'run_config.json'
     model_source = init_model or settings.MODEL
-    model_revision = init_revision or api.model_info(model_source).sha
-    tok = AutoTokenizer.from_pretrained(model_source, revision=model_revision, use_fast=settings.FAMILY != 'phobert')
+    local_model = Path(model_source).is_dir()
+    model_revision = None if local_model else (init_revision or api.model_info(model_source).sha)
+    tok = AutoTokenizer.from_pretrained(model_source, revision=model_revision, use_fast=settings.FAMILY != 'phobert', local_files_only=local_model)
 
     def Windows(rows, training, keep_offsets=False):
         return SpanWindows(rows, training, tok, settings, keep_offsets=keep_offsets)
@@ -93,7 +94,7 @@ def train(smoke=True, run_id='', *, init_model=None, init_revision=None,
     train = Windows(splits['train'][:16] if SMOKE else splits['train'], True)
     dev_rows = splits['dev'][:8] if SMOKE else splits['dev']
     dev_features = Windows(dev_rows, True, keep_offsets=True)
-    model = AutoModelForQuestionAnswering.from_pretrained(model_source, revision=model_revision)
+    model = AutoModelForQuestionAnswering.from_pretrained(model_source, revision=model_revision, local_files_only=local_model)
     if transform is not None:
         model = transform(model, train, tok, OUT)
     args = TrainingArguments(output_dir=str(OUT), per_device_train_batch_size=16, gradient_accumulation_steps=1,

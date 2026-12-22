@@ -66,7 +66,7 @@ Job `calibration_light` dùng hạn ngạch 46/33/121 theo cùng thứ tự nhó
 - Paper: https://aclanthology.org/2024.lrec-main.1162.pdf — mục 4, 4.2, Figure 3.
 - P-pruning chính thức: https://github.com/applewpj/P-pruning
 - Mask-Tuning chính thức: https://github.com/WoosukKwon/retraining-free-pruning
-- Mask-Tuning vendored trong [Mask-Tuning đi kèm mã dùng chung](../../pruning_source/third_party/mask_tuning/), commit
+- Mask-Tuning vendored trong [Mask-Tuning đi kèm mã dùng chung](../../shared/pruning/classic/third_party/mask_tuning/), commit
   `806ac5a6ff53b4978e5330d45a3de692493e4d0b`; giữ thông tin nguồn đi kèm.
 
 Không tìm được implementation công khai của chính các baseline GPT-2 trong Figure 3

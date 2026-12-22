@@ -1,6 +1,10 @@
 # I. Kết quả thực nghiệm Figure 2
 
+<a id="report-figure2-mrpc"></a>
+
 ## 1. MRPC
+
+Số liệu từ báo cáo nhóm `figure2+3_result.md`.
 
 ### 1.1 BERT-base
 
@@ -47,7 +51,11 @@ Dev là tập validation. Mức 20% dùng phân bổ ngân sách đã điều ch
 
 ---
 
+<a id="report-figure2-sst2"></a>
+
 ## 2. SST-2
+
+Số liệu từ báo cáo nhóm `figure2+3_result.md`.
 ### 2.1 BERT-base 
 
 | Model | Dataset | Seed | Dev Accuracy (%) | Dev F1 (%) |
@@ -88,7 +96,11 @@ Dev là tập validation. Mức 20% dùng phân bổ ngân sách đã điều ch
 | Dual-CP | 0.3 | 87.27 | 87.73 |
 | Dual-CP | 0.2 | 87.27 | 87.40 |
 
+<a id="report-figure2-qnli"></a>
+
 ## 3. QNLI
+
+Số liệu từ báo cáo nhóm `figure2+3_result.md`.
 ### 3.1 BERT-base
 
 | Model | Dataset | Seed | Dev Accuracy (%) | Dev F1 (%) |
@@ -132,7 +144,11 @@ Dev là tập validation. Mức 20% dùng phân bổ ngân sách đã điều ch
 
 # II. Kết quả thực nghiệm Figure 3
 
+<a id="report-figure3-wikitext2"></a>
+
 ## 1. Wikitext-2
+
+Số liệu từ báo cáo nhóm `figure2+3_result.md`.
 
 ### 1.1 Baseline
 
@@ -165,7 +181,11 @@ Dev là tập validation. Mức 20% dùng phân bổ ngân sách đã điều ch
 | 0.6 | 23.25 | 21.54 |
 | 0.5 | 27.43 | 25.36 |
 
+<a id="report-figure3-ptb"></a>
+
 ## 2. PTB
+
+Số liệu từ báo cáo nhóm `figure2+3_result.md`.
 
 ### 1.1 Baseline
 
@@ -200,7 +220,11 @@ Dev là tập validation. Mức 20% dùng phân bổ ngân sách đã điều ch
 
 # Kết quả thực nghiệm dataset VlogQA
 
+<a id="report-vlogqa"></a>
+
 ## 1. PhoBERT-base-v2
+
+Số liệu từ báo cáo nhóm `figure2+3_result.md`.
 
 | Flops | EM Dev | F1 Dev | EM Test | F1 Test |
 |---|---:|---:|---:|---:|
@@ -286,6 +310,36 @@ Kết quả từ log `SUMMARY`, lưu trên Kaggle tại `/kaggle/working/results
 
 Kết quả từ log `SUMMARY`, lưu trên Kaggle tại `/kaggle/working/results/uit-vsfc-table2-seed123`.
 
+## UIT-VSFC — Table 2 (XLM-R-base)
+
+Ba seed 42, 2025 và 2026; 200 token calibration, các cấu hình pruning giữ 0.6 FLOPs. Điểm tính bằng %.
+
+| Seed | Cấu hình | Accuracy Dev | Macro-F1 Dev | Accuracy Test | Macro-F1 Test |
+|---|---|---:|---:|---:|---:|
+| 42 | Baseline | 94.06 | 83.52 | 92.89 | 81.92 |
+| 42 | Random | 92.99 | 80.93 | 92.04 | 78.30 |
+| 42 | +MC | 91.79 | 79.43 | 88.72 | 71.35 |
+| 42 | +CS | 93.18 | 80.66 | 91.28 | 76.48 |
+| 2025 | Baseline | 94.88 | 86.22 | 93.52 | 81.99 |
+| 2025 | Random | 92.99 | 79.96 | 91.03 | 75.74 |
+| 2025 | +MC | 92.67 | 80.00 | 90.18 | 74.24 |
+| 2025 | +CS | 93.24 | 82.03 | 92.23 | 79.33 |
+| 2026 | Baseline | 94.76 | 84.94 | 93.46 | 81.89 |
+| 2026 | Random | 93.49 | 82.91 | 91.16 | 78.01 |
+| 2026 | +MC | 93.24 | 80.70 | 90.18 | 74.37 |
+| 2026 | +CS | 93.49 | 82.40 | 92.01 | 78.49 |
+
+**Trung bình ba seed**
+
+| Cấu hình | Accuracy Dev | Macro-F1 Dev | Accuracy Test | Macro-F1 Test |
+|---|---:|---:|---:|---:|
+| Baseline | 94.57 | 84.89 | 93.29 | 81.93 |
+| Random | 93.16 | 81.27 | 91.41 | 77.35 |
+| +MC | 92.57 | 80.04 | 89.69 | 73.32 |
+| +CS | 93.30 | 81.70 | **91.84** | **78.10** |
+
+Trung bình tính từ số liệu gốc của seed 42 và log SUMMARY đã làm tròn của hai seed còn lại. +CS vượt Random trung bình **0.43 điểm Accuracy** và **0.75 điểm Macro-F1** trên test, thắng ở hai trong ba seed. +MC thấp hơn Random ở cả ba seed.
+
 ## UIT-VSFC Sentiment - Figure 4 (PhoBERT-base-v2, T4)
 
 ### Hình phải: Thời gian fine-tune
@@ -315,14 +369,187 @@ Kết quả từ log `SUMMARY`, lưu trên Kaggle tại `/kaggle/working/results
 
 Ours 0.6 lấy từ dòng `DONE FIGURE4 LEFT` và Ours 0.2 lấy từ dòng `DONE FIGURE4 RIGHT`. Hai dòng đều có đủ thời gian pruning, fine-tune và điểm dev/test. KCM tại 0.2 là bản mở rộng có cắt attention head ngẫu nhiên.
 
-## UIT-VSFC — Kết luận và hướng kiểm chứng
+## UIT-VSFC — Figure 4 phải (XLM-R-base, T4, seed 42)
 
-**Table 2 · Chất lượng.** Trung bình ba seed, +MC thấp hơn Random **1,80 điểm Accuracy** và **4,84 điểm Macro-F1** trên test. +CS cải thiện so với +MC nhưng vẫn thấp hơn Random trung bình **0,67 điểm Accuracy** và **1,60 điểm Macro-F1**. Lớp trung lập chỉ chiếm khoảng **4% tập train**. Đây là một giả thuyết về độ đại diện của calibration.
+Speedup tính theo thời gian fine-tune của dense trong cùng phiên.
 
-- **Data.** So khoảng cách với Random giữa hai lượt **200 và 1.000 token calibration**, rồi xem lỗi từng câu và F1/recall từng lớp. Nếu lớp trung lập mất điểm nhiều, thử tăng tỷ lệ câu trung lập khi giữ nguyên số token, độ dài câu tương đương và số head/neuron giữ lại mỗi layer.
-- **Model.** Giữ UIT-VSFC, tokenizer và cấu hình pruning, rồi lặp lại Random/+MC/+CS với một checkpoint tương thích khác để kiểm tra ảnh hưởng của PhoBERT-base-v2 lên khoảng cách so với Random.
+| Cấu hình | FLOPs | FLOPs thực tế | Fine-tune (giây) | Speedup | Accuracy Dev (%) | Macro-F1 Dev (%) | Accuracy Test (%) | Macro-F1 Test (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Dense | 1.0 | 1.0000 | 497.09 | 1.0000× | 94.06 | 83.52 | 92.89 | 81.92 |
+| Dual-CP | 0.9 | 0.8982 | 521.55 | 0.9531× | 94.38 | 84.38 | 93.43 | 81.08 |
+| Dual-CP | 0.8 | 0.7987 | 497.10 | 1.0000× | 93.56 | 82.93 | 92.48 | 80.12 |
+| Dual-CP | 0.7 | 0.6978 | 451.51 | 1.1009× | 93.11 | 81.32 | 91.22 | 77.68 |
+| Dual-CP | 0.6 | 0.5977 | 426.81 | 1.1647× | 93.18 | 80.66 | 91.28 | 76.48 |
+| Dual-CP | 0.5 | 0.4950 | 393.89 | 1.2620× | 92.80 | 80.12 | 90.75 | 75.94 |
+| Dual-CP | 0.4 | 0.3995 | 371.99 | 1.3363× | 92.55 | 79.22 | 90.18 | 75.08 |
+| Dual-CP | 0.3 | 0.2994 | 332.96 | 1.4929× | 91.54 | 76.00 | 90.15 | 73.39 |
+| Dual-CP | 0.2 | 0.1980 | 298.37 | 1.6660× | 92.23 | 77.41 | 89.26 | 73.29 |
 
-**Figure 4 phải · Tốc độ.** Ở seed 42, mức **0.9 chậm hơn baseline 7,7%** khi đo fine-tune, còn **0.8 gần ngang baseline (0,99×)**. Trên cùng T4 và cùng batch, cắt riêng attention nhanh hơn baseline, còn cắt riêng FFN thì chậm hơn. Đệm chiều FFN lên bội 8 giảm thời gian forward/backward từ **107,30 xuống 93,38 ms** ở 0.9 và từ **113,41 xuống 96,90 ms** ở 0.8. Kích thước ma trận FFN sau cắt góp phần gây chậm.
+### Figure 4 — Đối chứng đệm chiều FFN trên UIT-VSFC
 
-- **Ma trận.** Đo lại fine-tune với **dense, 0.9 gốc và 0.9 đệm FFN** trong cùng điều kiện để xem phần tăng tốc trên batch có duy trì trong cả vòng train.
-- **Data và model.** Giữ PhoBERT và batch đo, chỉ đổi mẫu calibration rồi so kích thước FFN từng layer và thời gian. Để kiểm riêng checkpoint, giữ calibration và batch đo rồi đổi checkpoint tương thích. Nếu có mask MNLI 0.9, dùng để đối chiếu kích thước từng layer vì MNLI vẫn tăng tốc trên T4.
+PhoBERT-base-v2, seed 42, T4. Mỗi chiều FFN được làm tròn lên bội 8, giữ nguyên các neuron của mask gốc và thêm chiều khởi tạo bằng 0.
+
+| FLOPs mục tiêu | Chiều thêm qua 12 layer | Layer 11 | Forward/backward gốc → đệm | Giảm thời gian mỗi batch |
+|---|---:|---:|---:|---:|
+| 0.9 | 35 | 115 → 120 | 107,30 → 93,38 ms | 13,0% |
+| 0.8 | 50 | 68 → 72 | 113,41 → 96,90 ms | 14,6% |
+
+**Fine-tune đầy đủ ở mức 0.9** · Job `uit-vsfc-figure4-padding-seed42`, 4 epoch. Hai bản 0.9 dùng cùng mask.
+
+| Cấu hình | FLOPs mục tiêu | Fine-tune (giây) | Speedup | Accuracy Test (%) | Macro-F1 Test (%) |
+|---|---:|---:|---:|---:|---:|
+| Dense | 1.0 | 391.66 | 1.0000× | 94.35 | 83.92 |
+| Dual-CP gốc | 0.9 | 419.88 | 0.9328× | 93.81 | 82.98 |
+| Dual-CP đệm FFN bội 8 | 0.9 | 370.08 | 1.0583× | 93.62 | 81.08 |
+
+**Chiều FFN trước → sau đệm, theo layer 1–12:** 2990→2992, 2967→2968, 3008→3008, 3018→3024, 3009→3016, 3031→3032, 3036→3040, 2917→2920, 2595→2600, 2488→2488, 115→120, 2935→2936. Tổng cộng thêm **35 chiều**.
+
+Bản đệm giảm **49,79 giây (11,86%)** so với bản 0.9 gốc. Accuracy test giảm **0,19 điểm** và Macro-F1 test giảm **1,90 điểm**. Mức 0.8 mới được đo forward/backward trên cùng batch.
+
+### Figure 4 — Đối chứng độ dài câu calibration trên UIT-VSFC
+
+PhoBERT-base-v2, seed 42, T4. Mỗi nhóm lấy 3.000 câu rồi chọn 200 token không padding. Đo forward/backward trên cùng batch 16 × 128 qua bốn lượt. Dense mất **100,79 ms/batch**.
+
+| Nhóm calibration | 0.9 (ms/batch) | Speedup 0.9 | FFN layer 11 (0.9) | 0.8 (ms/batch) | Speedup 0.8 | FFN layer 11 (0.8) |
+|---|---:|---:|---:|---:|---:|---:|
+| Ngắn (4–8 token) | 112.89 | 0.890× | 97 | 106.23 | 0.942× | 59 |
+| Vừa (9–15 token) | 109.27 | 0.916× | 103 | 103.45 | 0.968× | 60 |
+| Dài (16–128 token) | 109.10 | 0.923× | 123 | 103.30 | 0.967× | 65 |
+
+Đổi nhóm calibration làm thay đổi mask dù FLOPs thực tế gần bằng nhau ở cùng mức. Nhóm ngắn chậm nhất ở cả hai mức. Nhóm dài giảm khoảng **3% thời gian mỗi batch** so với nhóm ngắn, nhưng cả ba nhóm vẫn dưới **1×**. Kết quả cho thấy nhóm câu dùng để calibration có ảnh hưởng đến tốc độ qua mask. Mức chênh quan sát được chưa đủ để quy toàn bộ hiện tượng chậm cho câu ngắn. Speedup trong bảng đo trên batch, còn Figure 4 phải đo cả vòng fine-tune.
+
+## ViBidLQA — Figure 4 phải (PhoBERT-base-v2, T4, seed 42)
+
+| Cấu hình | FLOPs mục tiêu | FLOPs thực tế | Fine-tune (giây) | Speedup | EM Dev | F1 Dev | EM Test | F1 Test |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Dense | 1.0 | 1.0000 | 303.52 | 1.0000× | 52.40 | 79.78 | 33.71 | 68.96 |
+| Dual-CP | 0.9 | 0.8986 | 322.51 | 0.9411× | 50.80 | 78.43 | 31.87 | 67.88 |
+| Dual-CP | 0.8 | 0.7972 | 301.58 | 1.0064× | 51.00 | 78.46 | 34.32 | 68.57 |
+
+Speedup chỉ tính thời gian fine-tune. Mức 0.9 chậm hơn dense **6,3%**, còn 0.8 gần ngang dense (**1,0064×**). Xu hướng ở hai mức này tương tự UIT-VSFC.
+
+# Báo cáo chi tiết theo thực nghiệm
+
+- [figure2/mrpc](#report-figure2-mrpc)
+- [figure2/qnli](#report-figure2-qnli)
+- [figure2/sst2](#report-figure2-sst2)
+- [figure3/ptb](#report-figure3-ptb)
+- [figure3/uvw](#report-figure3-uvw)
+- [figure3/wikitext2](#report-figure3-wikitext2)
+- [figure4](#report-figure4)
+- [figure5](#report-figure5)
+- [limitations/phobert_vibidlqa](#report-limitations-phobert_vibidlqa)
+- [limitations/phobert_vibidlqa_sampling](#report-limitations-phobert_vibidlqa_sampling)
+- [vlogqa](#report-vlogqa)
+
+---
+
+---
+
+---
+
+---
+
+<a id="report-figure3-uvw"></a>
+
+# Kết quả GPT-2 trên UVW-2026
+
+## Figure 3
+
+Test PPL theo FLOPs mục tiêu, seed 2024. Bảng giữ giá trị thực. Biểu đồ giới hạn trục PPL ở 100. [Kaggle v1](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-all/output?scriptVersionId=377410272) · [Manifest baseline](figure3/uvw/results/figure3_v1/baseline_manifest.json)
+
+| Phương pháp | 100% | 90% | 80% | 70% | 60% | 50% |
+|---|---:|---:|---:|---:|---:|---:|
+| GPT-2 dense | 4,91185 | — | — | — | — | — |
+| Dual-CP | — | 5,04076 | 5,19556 | 5,40578 | 5,72629 | 6,13533 |
+| Mask-Tuning | — | 5,12855 | 5,74557 | 6,69579 | 11,15781 | 28,64097 |
+| KCM | — | 5,30483 | 6,71722 | 12,05937 | 50,08494 | 518,93598 |
+
+![Figure 3 trên UVW-2026](figure3/uvw/figure3_uvw_ppl100.png)
+
+## Thực nghiệm mở rộng
+
+| Thực nghiệm | Kết quả trong repo | Nguồn |
+|---|---|---|
+| PPL theo nhóm bài ở 60% FLOPs | [JSON tổng thể, theo nhóm và theo bài](figure3/uvw/results/grouped_v3/results.json) | [Kaggle v3](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-grouped-ppl/output?scriptVersionId=377751749) |
+| Limitation 2, context 128/512/1.024 | [JSON](figure3/uvw/results/context_v1/results.json) | [Kaggle v1](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-context-ablation/output?scriptVersionId=377978874) |
+| Phân bổ ngân sách λ = 3/5/7 | [JSON](figure3/uvw/results/lambda_v2/results.json) | [Kaggle v2](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-lambda-ablation/output?scriptVersionId=378119653) |
+| Limitation 3, ngẫu nhiên và phân tầng gần đều | [JSON](figure3/uvw/results/calibration_v1/results.json) | [Kaggle v1](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-calibration-ablation/output?scriptVersionId=378257592) |
+| Limitation 3, phân tầng nhẹ | [JSON](figure3/uvw/results/calibration_light_v3/results.json) | [Kaggle v3](https://www.kaggle.com/code/cymeu4l0t/p-pruning-uvw-gpt2-calibration-light/output?scriptVersionId=378399257) |
+
+---
+
+<a id="report-figure4"></a>
+
+# Figure 4 trên MNLI
+
+| Phiên | Báo cáo | CSV |
+|---|---|---|
+| v6, full ở 20% FLOPs | [JSON](figure4/mnli/results/v6/run_report.json) | [CSV](figure4/mnli/results/v6/plot_data.csv) |
+| v13, smoke | [JSON](figure4/mnli/results/v13/run_report.json) | [CSV](figure4/mnli/results/v13/plot_data.csv) |
+| v15, full ở 60% FLOPs và dense | [JSON](figure4/mnli/results/v15/run_report.json) | [CSV](figure4/mnli/results/v15/plot_data.csv) |
+| v16, Dual-CP 90%–70% | [JSON](figure4/mnli/results/v16/run_report.json) | [CSV](figure4/mnli/results/v16/plot_data.csv) |
+| v17, Dual-CP 50%–20% | [JSON](figure4/mnli/results/v17/run_report.json) | [CSV](figure4/mnli/results/v17/plot_data.csv) |
+
+Các thư mục phiên lưu metadata nguồn. Bảng thời gian và đồ thị dùng trong báo cáo nằm ở [README gốc](../README.md).
+
+---
+
+<a id="report-figure5"></a>
+
+# Figure 5 trên MRPC và STS-B
+
+| Lượt | Báo cáo | CSV |
+|---|---|---|
+| Full seed 3407 | [JSON](figure5/results/full_seed_3407/run_report.json) | — |
+| v3 seed 3407 | [JSON](figure5/results/v3/run_report.json) | [CSV](figure5/results/v3/plot_data.csv) |
+| Full seed 42 | [JSON](figure5/results/full_seed_42/run_report.json) | [CSV](figure5/results/full_seed_42/plot_data.csv) |
+| KCM có hiệu chỉnh, seed 3407 | [JSON](figure5/results/kcm_scaled/run_report.json) | [CSV](figure5/results/kcm_scaled/plot_data.csv) |
+| KCM có hiệu chỉnh, seed 42 | [JSON](figure5/results/kcm_scaled_seed_42/run_report.json) | [CSV](figure5/results/kcm_scaled_seed_42/plot_data.csv) |
+
+[Biểu đồ tái thực nghiệm seed 42](figure5/figure5_reproduced_seed42.png)
+
+---
+
+<a id="report-limitations-phobert_vibidlqa"></a>
+
+# Limitation 2 trên PhoBERT-large và ViBidLQA
+
+Phiên v3 đã hoàn tất với seed `2024`, mục tiêu giữ 60% FLOPs và λ = 5. Bốn cấu hình dùng cùng cửa sổ 256 token khi fine-tune và đánh giá. Bảng ghi EM/F1 sau fine-tune trên 555 câu dev và 1.000 câu test. [Kết quả Kaggle v3](https://www.kaggle.com/code/cymeu4l0t/p-pruning-phobert-large-vibidlqa-context-ablation/output?scriptVersionId=378455883) · [JSON kết quả](limitations/phobert_vibidlqa/results/v3/results.json) · [Manifest](limitations/phobert_vibidlqa/results/v3/manifest.json)
+
+| Độ dài đầu vào calibration | Token đích lấy activation | FLOPs giữ lại | Dev EM / F1 | Test EM / F1 |
+|---:|---:|---:|---:|---:|
+| 128 | 200 | 59,863% | 37,66 / 71,43 | 28,90 / 60,94 |
+| 128 | 400 | 59,905% | 41,62 / 73,88 | 28,90 / 61,02 |
+| 256 | 200 | 59,830% | 42,16 / 74,56 | **31,20** / 62,65 |
+| 256 | 400 | 59,824% | **43,42 / 75,90** | 30,40 / **64,01** |
+
+Tăng số token đích từ 200 lên 400 làm Test F1 tăng **0,08 điểm** ở đầu vào 128 token và **1,36 điểm** ở đầu vào 256 token. Ở cả hai mức số mẫu, cosine similarity trung bình của các median theo layer cũng hơi cao hơn ở 256 token cho cả attention và FFN. Trong phạm vi 128–256 token và một seed, kết quả chưa cho thấy xu hướng context dài làm giảm similarity hay làm giảm lợi ích của việc tăng số mẫu. JSON lưu cosine từng layer và Jaccard của mask so với cấu hình 128/200.
+
+---
+
+<a id="report-limitations-phobert_vibidlqa_sampling"></a>
+
+# Limitation 3 trên PhoBERT-base và ViBidLQA
+
+Tất cả điểm EM/F1 trong bảng đo sau fine-tune với cùng split và seed 2024. Sampling v5 chạy hai tiến trình trên hai Tesla T4. Dense v8 dùng một GPU. [Sampling v5](https://www.kaggle.com/code/lctrnnguynkhi/p-pruning-phobert-base-vibidlqa-sampling/output?scriptVersionId=378557738) · [Dense v8](https://www.kaggle.com/code/lctrnnguynkhi/p-pruning-phobert-base-vibidlqa-dense/output?scriptVersionId=378574524)
+
+| Cấu hình | Token calibration | FLOPs giữ lại | Dev EM / F1 | Test EM / F1 | Báo cáo |
+|---|---:|---:|---:|---:|---|
+| Dense | — | 100% | 44,32 / 77,25 | 31,10 / 66,28 | [JSON](limitations/phobert_vibidlqa_sampling/results/dense_v8/results.json) |
+| Ngẫu nhiên | 200 | 59,73% | 18,74 / 51,94 | 2,60 / 28,17 | [JSON](limitations/phobert_vibidlqa_sampling/results/v5/random/results.json) |
+| Phân tầng nhẹ | 200 | 59,44% | 31,17 / 63,31 | 15,90 / 47,71 | [JSON](limitations/phobert_vibidlqa_sampling/results/v5/light/results.json) |
+| Ngẫu nhiên | 400 | 59,70% | 15,86 / 47,81 | 1,80 / 24,21 | [JSON](limitations/phobert_vibidlqa_sampling/results/v5/random/results.json) |
+| Phân tầng nhẹ | 400 | 59,69% | 20,18 / 51,67 | 6,10 / 31,21 | [JSON](limitations/phobert_vibidlqa_sampling/results/v5/light/results.json) |
+
+## Test EM / F1 theo số cửa sổ
+
+| Cấu hình | Token calibration | 1 cửa sổ (420 câu) | 2 cửa sổ (134 câu) | ≥3 cửa sổ (446 câu) |
+|---|---:|---:|---:|---:|
+| Dense | — | 29,52 / 65,81 | 24,63 / 64,76 | 34,53 / 67,19 |
+| Ngẫu nhiên | 200 | 3,10 / 29,78 | 0,75 / 25,31 | 2,69 / 27,51 |
+| Phân tầng nhẹ | 200 | 15,71 / 45,86 | 12,69 / 45,18 | 17,04 / 50,21 |
+| Ngẫu nhiên | 400 | 1,90 / 27,74 | 2,24 / 24,73 | 1,57 / 20,74 |
+| Phân tầng nhẹ | 400 | 7,38 / 34,17 | 5,97 / 32,59 | 4,93 / 28,02 |
+
+Thư mục từng lượt có manifest, và mỗi nhánh của v5 có file runtime ghi VRAM và RAM tiến trình đỉnh. Cấu hình chia đều có kiểm tra hạn ngạch trên CPU, chưa có kết quả fine-tune để báo cáo. [Hướng dẫn và hạn ngạch](limitations/phobert_vibidlqa_sampling/README.md)

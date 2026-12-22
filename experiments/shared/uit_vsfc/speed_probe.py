@@ -10,9 +10,11 @@ import numpy as np
 import torch
 
 
-def pad_ffn(model, multiple):
+def pad_ffn(model, multiple, *, layers=None):
     # GELU(0)=0, zero extra input/output weights: original function is preserved.
-    for layer in model.roberta.encoder.layer:
+    for number, layer in enumerate(model.roberta.encoder.layer, start=1):
+        if layers is not None and number not in layers:
+            continue
         first, second = layer.intermediate.dense, layer.output.dense
         width = first.out_features
         padded = ((width + multiple - 1) // multiple) * multiple
@@ -39,11 +41,64 @@ def gpu_status():
         return type(error).__name__
 
 
-def probe(dense, pruned, batch, output, seed):
+def measure_length_variants(variants, batch, mask_info, output, seed):
+    """Compare masks on one resident batch in paired, shuffled blocks."""
+    batch = {key: tensor.cuda() for key, tensor in batch.items()}
+    records = []
+    for block in range(4):
+        order = list(variants)
+        random.Random(seed + block).shuffle(order)
+        for name in order:
+            torch.cuda.manual_seed(seed + block)
+            model = variants[name].cuda().train()
+
+            def step():
+                model.zero_grad(set_to_none=True)
+                with torch.autocast("cuda", dtype=torch.float16):
+                    loss = model(**batch).loss
+                loss.backward()
+                return loss
+
+            for _ in range(10):
+                loss = step()
+            if not torch.isfinite(loss).item():
+                raise RuntimeError(f"Nonfinite benchmark loss for {name}")
+            torch.cuda.synchronize()
+            events = []
+            for _ in range(30):
+                begin = torch.cuda.Event(enable_timing=True)
+                end = torch.cuda.Event(enable_timing=True)
+                begin.record()
+                step()
+                end.record()
+                events.append((begin, end))
+            torch.cuda.synchronize()
+            times = [begin.elapsed_time(end) for begin, end in events]
+            record = {"block": block, "variant": name, "median_ms": float(np.median(times))}
+            records.append(record)
+            print("LENGTH BLOCK", json.dumps(record), flush=True)
+            model.zero_grad(set_to_none=True)
+            del loss
+            model.cpu()
+            (output / "length_blocks.json").write_text(json.dumps(records, indent=2), encoding="utf-8")
+    summary = {}
+    dense_times = [r["median_ms"] for r in records if r["variant"] == "dense-1.0"]
+    for name in variants:
+        times = [r["median_ms"] for r in records if r["variant"] == name]
+        summary[name] = dict(mask_info[name], median_ms=float(np.median(times)),
+                             paired_speedup=float(np.median(np.array(dense_times) / times)))
+    (output / "length_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print("LENGTH SUMMARY", json.dumps(summary), flush=True)
+
+
+def probe(dense, pruned, batch, output, seed, *, isolate_layer11=False):
     """Alternate variants across blocks; same resident batch, no disk/data loader."""
     output.mkdir(parents=True, exist_ok=True)
     batch = {k: v.cuda() for k, v in batch.items()}
-    variants = ['dense', 'pruned', 'attention_only', 'ffn_only', 'pad8', 'pad64']
+    if isolate_layer11:
+        variants = ['dense', 'pruned', 'pad8_layer11', 'pad8_except11', 'pad8']
+    else:
+        variants = ['dense', 'pruned', 'attention_only', 'ffn_only', 'pad8', 'pad64']
     records = []
     with torch.no_grad():
         pruned.cuda().eval()
@@ -62,7 +117,15 @@ def probe(dense, pruned, batch, output, seed):
                         target.intermediate = copy.deepcopy(source.intermediate)
                         target.output = copy.deepcopy(source.output)
             if name.startswith('pad'):
-                pad_ffn(model, int(name[3:]))
+                layers = None
+                if name == 'pad8_layer11':
+                    layers = {11}
+                elif name == 'pad8_except11':
+                    layers = set(range(1, len(model.roberta.encoder.layer) + 1)) - {11}
+                pad_ffn(model, 64 if name == 'pad64' else 8, layers=layers)
+            if isolate_layer11 and block == 0:
+                widths = [layer.intermediate.dense.out_features for layer in model.roberta.encoder.layer]
+                print('PROBE WIDTHS', json.dumps({'variant': name, 'widths': widths}), flush=True)
             model.cuda()
             if name.startswith('pad') and block == 0:
                 model.eval()

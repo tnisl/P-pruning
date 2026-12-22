@@ -15,7 +15,7 @@ args = parser.parse_args()
 if any(not 0 < ratio < 1 for ratio in args.relative_flops):
     parser.error("Relative FLOPs must be in (0, 1); unpruned baseline is a separate run.")
 folder = Path(__file__).resolve().parent
-source = folder.parents[2] / "pruning_source"
+source = folder.parents[2] / "shared/pruning/classic"
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
     for path in sorted(source.rglob("*.py")):

@@ -1,0 +1,11 @@
+# Local models and masks
+/phobert-base-v2/
+/neuron_mask_*/
+checkpoint-*/
+__pycache__/
+*.pyc
+.env
+kaggle.json
+**/dataset_audit/*.parquet
+**/dataset_audit/*-tokens.json
+/experiments/figure4/uit-vsfc/diagnostics/*/uit-vsfc-*/

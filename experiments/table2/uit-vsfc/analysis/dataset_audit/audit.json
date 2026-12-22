@@ -1,0 +1,703 @@
+{
+  "repo": "uitnlp/vietnamese_students_feedback",
+  "revision": "2d76906157232f87e9883fa37ebfc91ffdee1f83",
+  "provenance": {
+    "train": [
+      {
+        "file": "default/train/0000.parquet",
+        "sha256": "7545fbab6bcebf2ee8bc529d455edb6ce626f71354c24e0422e9f2832806311a"
+      }
+    ],
+    "validation": [
+      {
+        "file": "default/validation/0000.parquet",
+        "sha256": "68b0a7c97ced26c8c971e0a996719a345e7897870e8d3ea0d319cdce16b90514"
+      }
+    ],
+    "test": [
+      {
+        "file": "default/test/0000.parquet",
+        "sha256": "74a223204066690a2d6b6c3dac85178e8acc43b0a7f2b11e25e52d5837911e78"
+      }
+    ]
+  },
+  "label_names": {
+    "0": "negative",
+    "1": "neutral",
+    "2": "positive"
+  },
+  "class_distribution": {
+    "train": {
+      "0": {
+        "n": 5325,
+        "pct": 46.6042
+      },
+      "1": {
+        "n": 458,
+        "pct": 4.0084
+      },
+      "2": {
+        "n": 5643,
+        "pct": 49.3874
+      }
+    },
+    "validation": {
+      "0": {
+        "n": 705,
+        "pct": 44.5357
+      },
+      "1": {
+        "n": 73,
+        "pct": 4.6115
+      },
+      "2": {
+        "n": 805,
+        "pct": 50.8528
+      }
+    },
+    "test": {
+      "0": {
+        "n": 1409,
+        "pct": 44.5041
+      },
+      "1": {
+        "n": 167,
+        "pct": 5.2748
+      },
+      "2": {
+        "n": 1590,
+        "pct": 50.2211
+      }
+    }
+  },
+  "lengths": {
+    "train": {
+      "all": {
+        "n": 11426,
+        "bpe_with_special_mean": 13.556537720987222,
+        "bpe_with_special_median": 11.0,
+        "bpe_with_special_p90": 24.0,
+        "bpe_with_special_max": 131,
+        "segmented_word_mean": 11.235953089445125,
+        "over_128_n": 1
+      },
+      "0": {
+        "n": 5325,
+        "bpe_with_special_mean": 15.995680751173708,
+        "bpe_with_special_median": 13.0,
+        "bpe_with_special_p90": 28.0,
+        "bpe_with_special_max": 131,
+        "segmented_word_mean": 13.59549295774648,
+        "over_128_n": 1
+      },
+      "1": {
+        "n": 458,
+        "bpe_with_special_mean": 10.572052401746724,
+        "bpe_with_special_median": 8.0,
+        "bpe_with_special_p90": 18.0,
+        "bpe_with_special_max": 70,
+        "segmented_word_mean": 8.117903930131005,
+        "over_128_n": 0
+      },
+      "2": {
+        "n": 5643,
+        "bpe_with_special_mean": 11.497076023391813,
+        "bpe_with_special_median": 10.0,
+        "bpe_with_special_p90": 18.0,
+        "bpe_with_special_max": 82,
+        "segmented_word_mean": 9.262449051922736,
+        "over_128_n": 0
+      }
+    },
+    "validation": {
+      "all": {
+        "n": 1583,
+        "bpe_with_special_mean": 12.935565382185723,
+        "bpe_with_special_median": 10.0,
+        "bpe_with_special_p90": 22.0,
+        "bpe_with_special_max": 136,
+        "segmented_word_mean": 10.674668351231839,
+        "over_128_n": 1
+      },
+      "0": {
+        "n": 705,
+        "bpe_with_special_mean": 15.275177304964538,
+        "bpe_with_special_median": 12.0,
+        "bpe_with_special_p90": 27.0,
+        "bpe_with_special_max": 136,
+        "segmented_word_mean": 12.904964539007093,
+        "over_128_n": 1
+      },
+      "1": {
+        "n": 73,
+        "bpe_with_special_mean": 9.808219178082192,
+        "bpe_with_special_median": 7.0,
+        "bpe_with_special_p90": 17.799999999999997,
+        "bpe_with_special_max": 32,
+        "segmented_word_mean": 7.465753424657534,
+        "over_128_n": 0
+      },
+      "2": {
+        "n": 805,
+        "bpe_with_special_mean": 11.170186335403727,
+        "bpe_with_special_median": 10.0,
+        "bpe_with_special_p90": 18.0,
+        "bpe_with_special_max": 68,
+        "segmented_word_mean": 9.012422360248447,
+        "over_128_n": 0
+      }
+    },
+    "test": {
+      "all": {
+        "n": 3166,
+        "bpe_with_special_mean": 13.528111181301327,
+        "bpe_with_special_median": 11.0,
+        "bpe_with_special_p90": 24.0,
+        "bpe_with_special_max": 84,
+        "segmented_word_mean": 11.177195198989262,
+        "over_128_n": 0
+      },
+      "0": {
+        "n": 1409,
+        "bpe_with_special_mean": 16.408800567778567,
+        "bpe_with_special_median": 13.0,
+        "bpe_with_special_p90": 30.0,
+        "bpe_with_special_max": 84,
+        "segmented_word_mean": 13.95528743789922,
+        "over_128_n": 0
+      },
+      "1": {
+        "n": 167,
+        "bpe_with_special_mean": 10.455089820359282,
+        "bpe_with_special_median": 8.0,
+        "bpe_with_special_p90": 18.0,
+        "bpe_with_special_max": 42,
+        "segmented_word_mean": 8.065868263473053,
+        "over_128_n": 0
+      },
+      "2": {
+        "n": 1590,
+        "bpe_with_special_mean": 11.29811320754717,
+        "bpe_with_special_median": 10.0,
+        "bpe_with_special_p90": 18.0,
+        "bpe_with_special_max": 61,
+        "segmented_word_mean": 9.042138364779873,
+        "over_128_n": 0
+      }
+    }
+  },
+  "duplicate_audit": {
+    "train": {
+      "unique_sentences": 11425,
+      "duplicate_extra_rows": 1,
+      "conflicting_sentence_groups": 1,
+      "rows_in_conflicting_groups": 2
+    },
+    "validation": {
+      "unique_sentences": 1583,
+      "duplicate_extra_rows": 0,
+      "conflicting_sentence_groups": 0,
+      "rows_in_conflicting_groups": 0
+    },
+    "test": {
+      "unique_sentences": 3166,
+      "duplicate_extra_rows": 0,
+      "conflicting_sentence_groups": 0,
+      "rows_in_conflicting_groups": 0
+    }
+  },
+  "examples": {
+    "0": [
+      "đi học đầy đủ full điểm chuyên cần .",
+      "chưa áp dụng công nghệ thông tin và các thiết bị hỗ trợ cho việc giảng dạy .",
+      "thời lượng học quá dài , không đảm bảo tiếp thu hiệu quả ."
+    ],
+    "1": [
+      "em sẽ nợ môn này , nhưng em sẽ học lại ở các học kỳ kế tiếp .",
+      "đang dạy thầy wzjwz208 đi qua nước ngoài giữa chừng , thầy wzjwz209 dạy thay .",
+      "tạo ra sự cạnh tranh trong mỗi buổi thực hành ."
+    ],
+    "2": [
+      "slide giáo trình đầy đủ .",
+      "nhiệt tình giảng dạy , gần gũi với sinh viên .",
+      "thầy giảng bài hay , có nhiều bài tập ví dụ ngay trên lớp ."
+    ]
+  },
+  "conflicting_train_examples": [
+    {
+      "text": "thầy dạy hay , tuy nhiên còn nhiều chỗ chưa thật sự giải đáp hoàn toàn cho sinh viên vì chưa đủ thời gian .",
+      "labels": [
+        2,
+        0
+      ]
+    }
+  ],
+  "overlap_with_train": {
+    "validation": {
+      "same_text_n": 0,
+      "same_text_same_label_n": 0
+    },
+    "test": {
+      "same_text_n": 0,
+      "same_text_same_label_n": 0
+    }
+  },
+  "calibration_reconstruction": {
+    "2024": {
+      "selected_sentence_labels": {
+        "2": 1493,
+        "0": 1396,
+        "1": 111
+      },
+      "valid_token_labels": {
+        "0": 21993,
+        "1": 1173,
+        "2": 17323
+      },
+      "sampled_token_labels": {
+        "0": 109,
+        "2": 80,
+        "1": 11
+      },
+      "distinct_contributing_sentences": 190,
+      "distinct_contributing_sentences_per_label": {
+        "0": 102,
+        "1": 11,
+        "2": 77
+      },
+      "special_tokens_n": 24,
+      "most_frequent_sampled_tokens": [
+        [
+          "<s>",
+          16
+        ],
+        [
+          ".",
+          13
+        ],
+        [
+          ",",
+          11
+        ],
+        [
+          "thầy",
+          8
+        ],
+        [
+          "</s>",
+          8
+        ],
+        [
+          "nhiều",
+          5
+        ],
+        [
+          "sinh_viên",
+          5
+        ],
+        [
+          "thực_hành",
+          3
+        ],
+        [
+          "và",
+          3
+        ],
+        [
+          "được",
+          3
+        ],
+        [
+          "học",
+          3
+        ],
+        [
+          "thêm",
+          2
+        ]
+      ]
+    },
+    "42": {
+      "selected_sentence_labels": {
+        "0": 1407,
+        "2": 1488,
+        "1": 105
+      },
+      "valid_token_labels": {
+        "0": 23139,
+        "1": 920,
+        "2": 17501
+      },
+      "sampled_token_labels": {
+        "0": 116,
+        "2": 78,
+        "1": 6
+      },
+      "distinct_contributing_sentences": 194,
+      "distinct_contributing_sentences_per_label": {
+        "0": 113,
+        "1": 5,
+        "2": 76
+      },
+      "special_tokens_n": 28,
+      "most_frequent_sampled_tokens": [
+        [
+          ".",
+          15
+        ],
+        [
+          "<s>",
+          15
+        ],
+        [
+          "</s>",
+          13
+        ],
+        [
+          "không",
+          6
+        ],
+        [
+          "rất",
+          5
+        ],
+        [
+          "thầy",
+          5
+        ],
+        [
+          ",",
+          5
+        ],
+        [
+          "bài_tập",
+          4
+        ],
+        [
+          "sinh_viên",
+          3
+        ],
+        [
+          "nhiều",
+          3
+        ],
+        [
+          "dạy",
+          3
+        ],
+        [
+          "và",
+          3
+        ]
+      ]
+    },
+    "123": {
+      "selected_sentence_labels": {
+        "0": 1345,
+        "2": 1535,
+        "1": 120
+      },
+      "valid_token_labels": {
+        "0": 21524,
+        "1": 1218,
+        "2": 17692
+      },
+      "sampled_token_labels": {
+        "0": 113,
+        "2": 80,
+        "1": 7
+      },
+      "distinct_contributing_sentences": 192,
+      "distinct_contributing_sentences_per_label": {
+        "0": 110,
+        "1": 7,
+        "2": 75
+      },
+      "special_tokens_n": 24,
+      "most_frequent_sampled_tokens": [
+        [
+          ".",
+          19
+        ],
+        [
+          "<s>",
+          13
+        ],
+        [
+          "</s>",
+          11
+        ],
+        [
+          ",",
+          10
+        ],
+        [
+          "rất",
+          5
+        ],
+        [
+          "thầy",
+          4
+        ],
+        [
+          "sinh_viên",
+          4
+        ],
+        [
+          "bài_tập",
+          4
+        ],
+        [
+          "nhiệt_tình",
+          4
+        ],
+        [
+          "em",
+          3
+        ],
+        [
+          "cần",
+          2
+        ],
+        [
+          "làm",
+          2
+        ]
+      ]
+    }
+  },
+  "train_bpe_common_tokens": [
+    [
+      ".",
+      11009
+    ],
+    [
+      ",",
+      6836
+    ],
+    [
+      "thầy",
+      3074
+    ],
+    [
+      "sinh_viên",
+      2693
+    ],
+    [
+      "dạy",
+      2161
+    ],
+    [
+      "và",
+      2068
+    ],
+    [
+      "không",
+      2048
+    ],
+    [
+      "rất",
+      1961
+    ],
+    [
+      "nhiệt_tình",
+      1847
+    ],
+    [
+      "cho",
+      1725
+    ],
+    [
+      "có",
+      1716
+    ],
+    [
+      "hiểu",
+      1655
+    ],
+    [
+      "nhiều",
+      1621
+    ],
+    [
+      "giảng_viên",
+      1610
+    ],
+    [
+      "học",
+      1353
+    ],
+    [
+      "dễ",
+      1277
+    ],
+    [
+      "cô",
+      1176
+    ],
+    [
+      "bài",
+      1125
+    ],
+    [
+      "giảng",
+      1099
+    ],
+    [
+      "nên",
+      1070
+    ],
+    [
+      "bài_tập",
+      1053
+    ],
+    [
+      "được",
+      1026
+    ],
+    [
+      "hơn",
+      1015
+    ],
+    [
+      "em",
+      985
+    ],
+    [
+      "với",
+      975
+    ]
+  ],
+  "train_bpe_top20_share": 0.37212614291449825,
+  "calibration_note": "Reconstruction uses the current pinned public data revision and tokenizer files on disk; confirm against saved calibration.json/logs to claim exact identity with past jobs. Label counts are audit only; pruning receives no labels.",
+  "negation_minimal_pairs": [
+    {
+      "a_id": 1000,
+      "a_label": 0,
+      "a_text": "giảng viên truyền đạt chưa hay .",
+      "b_id": 7472,
+      "b_label": 2,
+      "b_text": "giảng viên truyền đạt hay ."
+    },
+    {
+      "a_id": 1799,
+      "a_label": 2,
+      "a_text": "khả năng truyền đạt tốt .",
+      "b_id": 3931,
+      "b_label": 0,
+      "b_text": "khả năng truyền đạt chưa tốt ."
+    },
+    {
+      "a_id": 1964,
+      "a_label": 2,
+      "a_text": "thầy dạy có tâm .",
+      "b_id": 6739,
+      "b_label": 0,
+      "b_text": "thầy dạy không có tâm ."
+    },
+    {
+      "a_id": 3078,
+      "a_label": 2,
+      "a_text": "quan tâm đến sinh viên .",
+      "b_id": 6315,
+      "b_label": 0,
+      "b_text": "không quan tâm đến sinh viên ."
+    },
+    {
+      "a_id": 3122,
+      "a_label": 0,
+      "a_text": "cách truyền đạt của giảng viên chưa tốt .",
+      "b_id": 5956,
+      "b_label": 2,
+      "b_text": "cách truyền đạt của giảng viên tốt ."
+    },
+    {
+      "a_id": 3627,
+      "a_label": 2,
+      "a_text": "giảng dạy hiệu quả .",
+      "b_id": 4231,
+      "b_label": 0,
+      "b_text": "giảng dạy không hiệu quả ."
+    },
+    {
+      "a_id": 3769,
+      "a_label": 2,
+      "a_text": "truyền đạt hay .",
+      "b_id": 8954,
+      "b_label": 0,
+      "b_text": "truyền đạt không hay ."
+    },
+    {
+      "a_id": 3840,
+      "a_label": 0,
+      "a_text": "deadline cho thời gian không đủ dài để sinh viên hoàn thành bài tập .",
+      "b_id": 10047,
+      "b_label": 2,
+      "b_text": "deadline cho thời gian đủ dài để sinh viên hoàn thành bài tập ."
+    },
+    {
+      "a_id": 4441,
+      "a_label": 2,
+      "a_text": "hướng dẫn tận tình cho sinh viên .",
+      "b_id": 5528,
+      "b_label": 0,
+      "b_text": "không hướng dẫn tận tình cho sinh viên ."
+    },
+    {
+      "a_id": 4835,
+      "a_label": 2,
+      "a_text": "giảng viên nhiệt tình .",
+      "b_id": 5486,
+      "b_label": 0,
+      "b_text": "giảng viên không nhiệt tình ."
+    },
+    {
+      "a_id": 5243,
+      "a_label": 0,
+      "a_text": "dạy không nhiệt tình .",
+      "b_id": 7551,
+      "b_label": 2,
+      "b_text": "dạy nhiệt tình ."
+    },
+    {
+      "a_id": 5843,
+      "a_label": 0,
+      "a_text": "dạy chưa nhiệt tình .",
+      "b_id": 7551,
+      "b_label": 2,
+      "b_text": "dạy nhiệt tình ."
+    },
+    {
+      "a_id": 5606,
+      "a_label": 0,
+      "a_text": "chưa tận tâm với sinh viên .",
+      "b_id": 8512,
+      "b_label": 2,
+      "b_text": "tận tâm với sinh viên ."
+    },
+    {
+      "a_id": 5946,
+      "a_label": 0,
+      "a_text": "không có tính thực tiễn .",
+      "b_id": 10267,
+      "b_label": 2,
+      "b_text": "có tính thực tiễn ."
+    },
+    {
+      "a_id": 6552,
+      "a_label": 2,
+      "a_text": "nhiệt tình trong giảng dạy .",
+      "b_id": 8561,
+      "b_label": 0,
+      "b_text": "không nhiệt tình trong giảng dạy ."
+    },
+    {
+      "a_id": 7007,
+      "a_label": 2,
+      "a_text": "giảng viên lên lớp đúng giờ .",
+      "b_id": 7346,
+      "b_label": 0,
+      "b_text": "giảng viên lên lớp không đúng giờ ."
+    }
+  ]
+}

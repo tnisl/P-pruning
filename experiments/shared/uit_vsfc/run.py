@@ -18,7 +18,7 @@ from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
 here = Path(__file__).resolve().parent
 if (here / "prepare.py").is_file():
     experiments = here.parents[1]
-    sys.path[:0] = [str(experiments / "shared/P-pruning-main"),
+    sys.path[:0] = [str(experiments / "shared/pruning/extended"),
                     str(experiments / "figure2/vlogqa/postprune")]
 
 from src.mask.collect import collect_hidden_states
@@ -114,6 +114,48 @@ def architecture(model):
     return Architecture(model, key, config), config
 
 
+def load_binary_dataset(name):
+    from datasets import Dataset, DatasetDict
+
+    if name == "victsd":
+        repo = "tarudesu/ViCTSD"
+        revision = HfApi().dataset_info(repo, token=False).sha
+        files = {
+            split: hf_hub_download(repo, f"ViCTSD_{suffix}.csv", repo_type="dataset",
+                                   revision=revision, token=False)
+            for split, suffix in (("train", "train"), ("validation", "valid"), ("test", "test"))
+        }
+        raw = load_dataset("csv", data_files=files)
+        columns = ("Comment", "Toxicity")
+    else:
+        import csv
+        import io
+        import zipfile
+        from urllib.request import urlopen
+
+        url = "https://raw.githubusercontent.com/JAugusto97/ToLD-Br/main/experiments/data/1annotator.zip"
+        with urlopen(url, timeout=90) as response:
+            archive = response.read()
+        with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+            raw = DatasetDict({
+                split: Dataset.from_list(list(csv.DictReader(io.StringIO(
+                    bundle.read(f"1annotator/ptbr_{split}_1annotator.csv").decode("utf-8-sig")
+                ))))
+                for split in ("train", "validation", "test")
+            })
+        columns = ("text", "toxic")
+    text_column, label_column = columns
+    result = DatasetDict()
+    for split, data in raw.items():
+        result[split] = data.map(
+            lambda row: {"sentence": str(row[text_column] or ""), "sentiment": int(row[label_column])},
+            remove_columns=data.column_names,
+        )
+        if set(result[split]["sentiment"]) != {0, 1}:
+            raise ValueError(f"{name}/{split} must contain both binary labels")
+    return result
+
+
 def main(args):
     if not torch.cuda.is_available():
         raise RuntimeError("This experiment runner requires a CUDA GPU.")
@@ -137,7 +179,8 @@ def main(args):
     token = False if local_only or xlm or args.model == MODEL else None
     print(f"Loading model {model_name}", flush=True)
     tokenizer = AutoTokenizer.from_pretrained(model_name, token=token, local_files_only=local_only)
-    raw = load_uit_vsfc()
+    raw = load_uit_vsfc() if args.dataset == "uit-vsfc" else load_binary_dataset(args.dataset)
+    label_ids = list(range(3 if args.dataset == "uit-vsfc" else 2))
     def encode(batch):
         sentences = batch["sentence"] if xlm else [ViTokenizer.tokenize(x) for x in batch["sentence"]]
         encoded = tokenizer(sentences,
@@ -162,7 +205,7 @@ def main(args):
         from neutral_control import load_reference, sample_neutral, fixed_clusters, representatives
         reference = load_reference(Path(args.neutral_reference))
         part_suffix += "-neutral32"
-    result_dir = out / "results" / f"uit-vsfc-{args.experiment}{part_suffix}-seed{args.seed}"
+    result_dir = out / "results" / f"{args.dataset}-{args.experiment}{part_suffix}-seed{args.seed}"
     result_dir.mkdir(parents=True, exist_ok=True)
     run_config = {
         "experiment": args.experiment, "seed": args.seed, "model": args.model,
@@ -192,7 +235,7 @@ def main(args):
     def metrics(predictions, labels):
         predicted = predictions.argmax(-1)
         return {"accuracy": 100 * accuracy_score(labels, predicted),
-                "macro_f1": 100 * f1_score(labels, predicted, labels=[0, 1, 2],
+                "macro_f1": 100 * f1_score(labels, predicted, labels=label_ids,
                                            average="macro", zero_division=0)}
 
     def trainer_for(model, name):
@@ -306,7 +349,8 @@ def main(args):
                  "head_mask": hm.int().tolist(), "neuron_mask": nm.int().tolist(),
                  "head_clusters": [x.tolist() for x in head_clusters],
                  "neuron_clusters": [x.tolist() for x in neuron_clusters]}
-        (result_dir / f'mask-{method}-{ratio}.json').write_text(json.dumps(audit), encoding='utf-8')
+        mask_dir = run_dir if args.figure4_part == "length-probe" else result_dir
+        (mask_dir / f'mask-{method}-{ratio}.json').write_text(json.dumps(audit), encoding='utf-8')
         arch, _ = architecture(model)
         arch.prune(hm, nm)
         torch.cuda.synchronize()
@@ -331,18 +375,65 @@ def main(args):
         return model
 
 
-    if args.experiment == 'figure4' and args.figure4_part == 'benchmark':
+    if args.experiment == "figure4" and args.figure4_part == "length-probe":
+        import copy
+        from speed_probe import measure_length_variants
+
+        if xlm or args.sampling_tokens != 200 or args.smoke:
+            raise ValueError("Length probe requires full UIT-VSFC, PhoBERT and 200 calibration tokens")
+        train = data["train"]
+        groups = {"short": [], "medium": [], "long": []}
+        lengths = [sum(mask) for mask in train["attention_mask"]]
+        for index, length in enumerate(lengths):
+            group = "short" if length <= 8 else "medium" if length <= 15 else "long"
+            groups[group].append(index)
+        pool_size = min(3000, *(len(indices) for indices in groups.values()))
+        if not pool_size:
+            raise ValueError("Every length group must have training examples")
+        set_seed(args.seed)
+        dense = AutoModelForSequenceClassification.from_pretrained(
+            model_name, num_labels=len(label_ids), attn_implementation="eager", token=token, local_files_only=local_only)
+        batch = default_data_collator([train[i] for i in range(16)])
+        variants = {"dense-1.0": dense}
+        mask_info = {"dense-1.0": {"actual": 1.0}}
+        for group, members in groups.items():
+            # Retain the same pool size for all groups. Each ratio shares the group's activations.
+            pool = train.select(sorted(random.Random(args.seed).sample(members, pool_size)))
+            print("LENGTH GROUP", json.dumps({"group": group, "available": len(members),
+                  "pool_size": pool_size, "min_tokens": min(lengths[i] for i in members),
+                  "max_tokens": max(lengths[i] for i in members)}), flush=True)
+            shared = None
+            group_dir = result_dir / group
+            group_dir.mkdir(exist_ok=True)
+            for ratio in (.9, .8):
+                method = "cs"
+                timing = {}
+                key = f"{group}-{ratio}"
+                variants[key] = transform(copy.deepcopy(dense), pool, tokenizer, group_dir)
+                contents = json.loads((group_dir / f"mask-cs-{ratio}.json").read_text(encoding="utf-8"))
+                mask_info[key] = {"actual": timing["actual"],
+                                  "neurons_per_layer": [sum(row) for row in contents["neuron_mask"]],
+                                  "heads_per_layer": [sum(row) for row in contents["head_mask"]]}
+                print("LENGTH MASK", json.dumps({"variant": key, **mask_info[key]}), flush=True)
+        measure_length_variants(variants, batch, mask_info, result_dir, args.seed)
+        return
+
+    if args.experiment == 'figure4' and args.figure4_part in ('benchmark', 'layer11-probe'):
+        isolate_layer11 = args.figure4_part == 'layer11-probe'
         from speed_probe import probe
         set_seed(args.seed)
         dense = AutoModelForSequenceClassification.from_pretrained(
-            model_name, num_labels=3, attn_implementation='eager', token=token, local_files_only=local_only)
+            model_name, num_labels=len(label_ids), attn_implementation='eager', token=token, local_files_only=local_only)
         batch = default_data_collator([data['train'][i] for i in range(16)])
         import copy
-        for ratio in (.9, .8):
+        for ratio in ((.9,) if isolate_layer11 else (.9, .8)):
             method = 'cs'
             timing = {}
             pruned = transform(copy.deepcopy(dense), data['train'], tokenizer, work)
-            probe(dense, pruned, batch, result_dir / f'probe-{ratio}', args.seed)
+            if isolate_layer11 and pruned.roberta.encoder.layer[10].intermediate.dense.out_features != 115:
+                raise RuntimeError('Expected the original 115-wide FFN at layer 11')
+            probe(dense, pruned, batch, result_dir / f'probe-{ratio}', args.seed,
+                  isolate_layer11=isolate_layer11)
             del pruned
         return
 
@@ -365,7 +456,7 @@ def main(args):
         set_seed(args.seed)
         timing = {"actual": ratio}
         model = AutoModelForSequenceClassification.from_pretrained(
-            model_name, num_labels=3, attn_implementation="eager", token=token, local_files_only=local_only)
+            model_name, num_labels=len(label_ids), attn_implementation="eager", token=token, local_files_only=local_only)
         if method != "baseline":
             model = transform(model, data["train"], tokenizer, work)
         # XLM-R checkpoints are large; retain only the active run's checkpoints.
@@ -396,9 +487,9 @@ def main(args):
                 prediction.predictions, prediction.label_ids)
             predicted = prediction.predictions.argmax(-1)
             detail = {"gold": prediction.label_ids.tolist(), "prediction": predicted.tolist(),
-                      "confusion_matrix": confusion_matrix(prediction.label_ids, predicted, labels=[0,1,2]).tolist(),
+                      "confusion_matrix": confusion_matrix(prediction.label_ids, predicted, labels=label_ids).tolist(),
                       "classification_report": classification_report(prediction.label_ids, predicted,
-                          labels=[0,1,2], output_dict=True, zero_division=0)}
+                          labels=label_ids, output_dict=True, zero_division=0)}
             (result_dir / f'predictions-{method}-{ratio}-{split}.json').write_text(
                 json.dumps(detail), encoding='utf-8')
             print('CLASS REPORT', method, ratio, split, json.dumps(detail['classification_report']), flush=True)
@@ -498,11 +589,12 @@ def postprune(checkpoint, data, trainer_for, metrics, seed):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
+    parser.add_argument("--dataset", choices=["uit-vsfc", "victsd", "told-br"], default="uit-vsfc")
     parser.add_argument("--experiment", choices=["table2", "figure4"], required=True)
     parser.add_argument("--model", choices=[MODEL, "vinai/phobert-base-v2", XLM_MODEL], default=MODEL)
     parser.add_argument("--kaggle-checkpoint", action="store_true")
     parser.add_argument("--seed", type=int, default=2024)
-    parser.add_argument("--figure4-part", choices=["all", "right", "diagnose", "benchmark", "padding"], default="all")
+    parser.add_argument("--figure4-part", choices=["all", "right", "diagnose", "benchmark", "padding", "length-probe", "layer11-probe"], default="all")
     parser.add_argument("--neutral-reference")
     parser.add_argument("--sampling_tokens", type=int, default=200)
     parser.add_argument("--smoke", action="store_true")
