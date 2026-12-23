@@ -138,9 +138,9 @@ python experiments/figure3/gpt2_lm/prepare.py --username YOUR_KAGGLE_USERNAME \
 # PhoBERT-base trên ViBidLQA:
 python experiments/limitations/phobert_vibidlqa_sampling/run_sampling.py
 
-# PhoBERT trên UIT-VSFC (--strategy: random | balanced | light):
+# PhoBERT trên UIT-VSFC (--model: base | base-v2 | large; --strategy: random | balanced | light):
 python experiments/limitations/phobert_uit_vsfc/run_vsfc.py \
-  --model base --sentiment-sampling --strategy light --calibration-seed 2024 \
+  --model base-v2 --sentiment-sampling --strategy light --calibration-seed 2024 \
   --output /tmp/vsfc-limit3
 ```
 

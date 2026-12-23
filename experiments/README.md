@@ -102,9 +102,9 @@ Ví dụ chạy nhanh **Limit 2 trên XLM-R-large (chỉ đo calibration, chạy
 python experiments/limitations/xlmr_vibidlqa/run.py --mode calibrate --budget 200 \
   --output /tmp/xlmr-vibidlqa-cal
 
-# Limit 3 (PhoBERT · UIT-VSFC, phân tầng theo nhãn):
+# Limit 3 (PhoBERT-base-v2 · UIT-VSFC, phân tầng theo nhãn; đổi --model thành base cho v1):
 python experiments/limitations/phobert_uit_vsfc/run_vsfc.py \
-  --model base --sentiment-sampling --strategy balanced --calibration-seed 2024 \
+  --model base-v2 --sentiment-sampling --strategy balanced --calibration-seed 2024 \
   --output /tmp/phobert-uit-vsfc-balanced
 ```
 

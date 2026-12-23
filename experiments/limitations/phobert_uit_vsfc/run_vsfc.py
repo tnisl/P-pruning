@@ -28,9 +28,15 @@ from run import FLOPS, LAMBDA, SEED, architecture, collect, make_recipe, save
 from run_profile import MODELS, profile
 
 
+VSFC_MODELS = {
+    **MODELS,
+    'base-v2': ('minhtt/phobert-base-v2', '108d4528059282d0c1204d04facae424b36a84ba'),
+}
+
 WEIGHTS = {
     'base': ('QuangDuy/phobert_up', '8144f02e6bc7335c804a26da5e42ce01405e67f5',
              'a0b0f0912c710147fbaac015b0a4011216a0061a56c03b840b639e40d3bb49cc'),
+    'base-v2': ('minhtt/phobert-base-v2', '108d4528059282d0c1204d04facae424b36a84ba', None),
     'large': ('Henryy2510/phobert-large', '2231a676c35733e90a1c5dc29d08475c2a66c63b',
               '4be3329449abd3a6865d7936625f1474187b15b59a67c2fecb5a639226a94d6f'),
 }
@@ -39,11 +45,12 @@ TOKENIZER = WEIGHTS['large'][:2]  # The pinned VinAI base and large releases sha
 
 def verified_checkpoint(size):
     source, revision, expected = WEIGHTS[size]
-    config = hf_hub_download(source, 'config.json', revision=revision)
-    weights = hf_hub_download(source, 'pytorch_model.bin', revision=revision)
-    with open(weights, 'rb') as stream:
-        if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
-            raise ValueError(f'Unexpected released PhoBERT weights for {size}')
+    config = hf_hub_download(source, 'config.json', revision=revision, token=False)
+    weights = hf_hub_download(source, 'pytorch_model.bin', revision=revision, token=False)
+    if expected is not None:
+        with open(weights, 'rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
+                raise ValueError(f'Unexpected released PhoBERT weights for {size}')
     return Path(config).parent
 
 
@@ -95,7 +102,7 @@ def train(checkpoint, mask, data, test_groups, group_names, output, *, report_se
 def worker(size, output, phase, audit_only, strategy_filter, sampling_group, calibration_seed, neutral_32,
            calibration_count):
     output.mkdir(parents=True, exist_ok=True)
-    model_name, model_revision = MODELS[size]
+    model_name, model_revision = VSFC_MODELS[size]
     raw = load_inputs(*TOKENIZER)
     pool, paired, anchors = calibration(raw['train'], SEED)
     bounds = length_bounds(pool)
@@ -230,9 +237,9 @@ def launch(output):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--model', choices=MODELS)
+    parser.add_argument('--model', choices=VSFC_MODELS)
     parser.add_argument('--phase', choices=('profile', 'train'), default='train')
-    parser.add_argument('--strategy', choices=STRATEGIES, help='Run one Limit 3 strategy for PhoBERT-base')
+    parser.add_argument('--strategy', choices=STRATEGIES, help='Run one Limit 3 strategy for PhoBERT-base / base-v2')
     grouping = parser.add_mutually_exclusive_group()
     grouping.add_argument('--topic-sampling', dest='sampling_group', action='store_const', const='topic',
                           help='Run balanced and light topic sampling (default budget: 200)')
@@ -241,17 +248,18 @@ if __name__ == '__main__':
     parser.set_defaults(sampling_group='length')
     parser.add_argument('--calibration-seed', type=int, help='Sampling seed for --sentiment-sampling')
     parser.add_argument('--calibration-count', type=int, choices=(100,),
-                        help='Run only the 100-token calibration budget on PhoBERT-base')
+                        help='Run only the 100-token calibration budget on PhoBERT-base / base-v2')
     parser.add_argument('--neutral-32', action='store_true',
                         help='Use 32 of 200 (or 16 of 100) neutral sentences at seed 2024')
     parser.add_argument('--audit-only', action='store_true')
     args = parser.parse_args()
-    if args.strategy and (args.model != 'base' or args.phase != 'train'):
-        parser.error('--strategy requires --model base and the train phase')
-    if args.calibration_count is not None and (args.model != 'base' or args.phase != 'train'):
-        parser.error('--calibration-count requires --model base and the train phase')
-    if args.sampling_group != 'length' and (args.model != 'base' or args.phase != 'train'):
-        parser.error(f'--{args.sampling_group}-sampling requires --model base and the train phase')
+    is_base = args.model in ('base', 'base-v2')
+    if args.strategy and (not is_base or args.phase != 'train'):
+        parser.error('--strategy requires --model base|base-v2 and the train phase')
+    if args.calibration_count is not None and (not is_base or args.phase != 'train'):
+        parser.error('--calibration-count requires --model base|base-v2 and the train phase')
+    if args.sampling_group != 'length' and (not is_base or args.phase != 'train'):
+        parser.error(f'--{args.sampling_group}-sampling requires --model base|base-v2 and the train phase')
     if args.sampling_group == 'topic' and args.strategy:
         parser.error('--topic-sampling runs both strategies and cannot be combined with --strategy')
     if args.calibration_seed is not None and args.sampling_group != 'sentiment':
